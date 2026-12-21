@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>عرض نظام تصويت اتحاد الطلاب</title>
+<meta content="عرض تقديمي تفاعلي بالعربي لمشروع نظام تصويت اتحاد الطلاب المكتوب بلغة C++ والمترجم إلى WebAssembly. فيه ثلاثة عشر سلايد، ورسم متحرك للقوائم المترابطة (linked lists)، وشرح الكود خطوة بخطوة، وديمو شغال للتصويت ولوحة النتائج. الصفحة داكنة بألوان بنفسجي وتركواز، وبتتنقل بالأسهم أو بالأزرار. بديل لاسمها: presentation أو pitch deck لمشروع هياكل بيانات." name="claude:search"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap" rel="stylesheet"/>
+<style>
+/* layout idea: full-screen stage, one slide at a time, RTL flow; list diagrams stay LTR like the code */
+:root{--bg:#0B0D16;--panel:#141829;--panel2:#1C2140;--line:#2A3153;--text:#EEF0FB;--mute:#98A0C4;--violet:#7C5CFF;--teal:#2DD4BF;--coral:#FF7A59;--amber:#F5B73B;--bad:#FF5C7A;--font:"Cairo",system-ui,"Segoe UI",Tahoma,sans-serif;--mono:"JetBrains Mono",ui-monospace,Consolas,monospace;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+html{font-size:clamp(14px,.5vw + 9px,21px)}
+body{background:radial-gradient(900px 520px at 92% -8%,rgba(124,92,255,.20),transparent 60%),radial-gradient(700px 480px at -8% 108%,rgba(45,212,191,.12),transparent 60%),var(--bg);color:var(--text);font-family:var(--font);overflow:hidden;line-height:1.6}
+button{font:inherit;color:inherit;cursor:pointer}
+input{font:inherit;color:inherit}
+code,.mono{font-family:var(--mono);direction:ltr;unicode-bidi:isolate}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--violet) 70%,transparent);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+[dir=ltr] .slide{transform:translateX(28px)}
+[dir=ltr] .slide.past{transform:translateX(-28px)}
+[dir=ltr] .slide.on{transform:none}
+[dir=ltr] .pa,[dir=ltr] .lr .a{display:inline-block;transform:scaleX(-1)}
+[dir=ltr] .tr2:hover{transform:translateX(4px)}
+[dir=rtl] .cover .en{text-align:right}
+[dir=ltr] .cover .en{text-align:left}
+</style>
+</head>
+<body>
+<div class="app">
+<style>
+.app{height:100%;display:grid;grid-template-rows:auto 1fr auto}
+.top{display:flex;align-items:center;gap:.8rem;padding:.6rem clamp(14px,3vw,40px);border-bottom:1px solid var(--line);background:rgba(11,13,22,.72);backdrop-filter:blur(10px);z-index:20}
+.brand{display:flex;align-items:center;gap:.7rem;font-weight:800}
+.mark{width:2.2rem;height:2.2rem;border-radius:.7rem;display:grid;place-items:center;background:var(--violet);box-shadow:0 6px 18px -6px var(--violet)}
+.mark svg{width:1.2rem;height:1.2rem}
+.top .sp{flex:1}
+.count{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--mute);font-weight:700;font-size:.9rem}
+.ib{height:2.3rem;min-width:2.3rem;padding:0 .7rem;border-radius:.7rem;border:1px solid var(--line);background:var(--panel);font-weight:700;font-size:.85rem;display:inline-flex;align-items:center;justify-content:center;gap:.4rem}
+.ib:hover{border-color:var(--violet)}
+.ib[aria-pressed="true"]{background:var(--violet);border-color:var(--violet);color:#fff}
+.stage{position:relative;overflow:hidden;min-height:0}
+.slide{position:absolute;inset:0;overflow:auto;padding:1.2rem clamp(14px,4vw,64px) 1.6rem;opacity:0;visibility:hidden;transform:translateX(-28px);transition:opacity .35s ease,transform .35s ease,visibility 0s .35s}
+.slide.past{transform:translateX(28px)}
+.slide.on{opacity:1;visibility:visible;transform:none;transition:opacity .35s ease,transform .35s ease}
+.wrap>*{min-width:0}
+.wrap{max-width:1180px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;justify-content:center;gap:1.2rem}
+.eyebrow{font-family:var(--mono);color:var(--teal);font-size:.8rem;font-weight:600;letter-spacing:.04em}
+h1,h2,h3{margin:0;text-wrap:balance}
+h2{font-size:clamp(1.7rem,3.2vw,2.5rem);font-weight:900;line-height:1.25}
+h3{font-size:1.1rem;font-weight:800}
+.lead{margin:0;color:var(--mute);font-size:1.05rem;max-width:62ch;text-wrap:pretty}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:1rem;padding:1.1rem 1.2rem}
+.grid{display:grid;gap:1rem}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:640px){.brand span:last-child,#btnOv,#btnNotes{display:none}.dots{display:none!important}.bar{justify-content:space-between}}
+@media (max-width:860px){.g2,.g3{grid-template-columns:minmax(0,1fr)}.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.chip{display:inline-flex;align-items:center;gap:.4rem;padding:.25rem .75rem;border-radius:999px;background:var(--panel2);border:1px solid var(--line);font-size:.82rem;font-weight:700;color:var(--mute)}
+.chip.t{color:var(--teal);border-color:color-mix(in srgb,var(--teal) 40%,var(--line))}
+.chip.v{color:#B7A6FF;border-color:color-mix(in srgb,var(--violet) 50%,var(--line))}
+.btn{border:0;border-radius:.75rem;padding:.6rem 1.1rem;font-weight:800;background:var(--violet);color:#fff;box-shadow:0 8px 20px -10px var(--violet);transition:transform .15s,filter .15s}
+.btn:hover{transform:translateY(-1px);filter:brightness(1.08)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.btn.ghost{background:var(--panel2);box-shadow:none;border:1px solid var(--line);color:var(--text)}
+.btn.sm{padding:.4rem .8rem;font-size:.85rem}
+.in{width:100%;padding:.6rem .85rem;border-radius:.7rem;border:1.5px solid var(--line);background:#0F1220;font-size:.95rem}
+.in:focus{outline:none;border-color:var(--violet);box-shadow:0 0 0 4px rgba(124,92,255,.2)}
+.in[dir=ltr]{text-align:left}
+.bar{display:flex;align-items:center;gap:.9rem;padding:.55rem clamp(14px,3vw,40px);border-top:1px solid var(--line);background:rgba(11,13,22,.72);z-index:20}
+.dots{display:flex;gap:.35rem;flex:1;justify-content:center;flex-wrap:wrap}
+.dot{width:.7rem;height:.7rem;padding:0;border-radius:50%;border:0;background:var(--line);transition:all .2s}
+.dot:hover{background:var(--mute)}
+.dot.on{background:var(--teal);width:1.8rem;border-radius:.4rem}
+.notes{position:absolute;inset-inline:0;bottom:0;z-index:15;padding:.9rem clamp(14px,4vw,64px);background:rgba(20,24,41,.96);border-top:2px solid var(--violet);backdrop-filter:blur(8px)}
+.notes b{color:var(--amber);margin-inline-end:.5rem}
+.notes p{margin:0;max-width:110ch}
+.ov{position:absolute;inset:0;z-index:30;background:rgba(11,13,22,.96);overflow:auto;padding:1.5rem clamp(14px,4vw,64px)}
+.ov-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:.8rem;max-width:1180px;margin:0 auto}
+.ov-item{text-align:start;background:var(--panel);border:1px solid var(--line);border-radius:.9rem;padding:.9rem 1rem;display:flex;flex-direction:column;gap:.3rem}
+.ov-item:hover,.ov-item.on{border-color:var(--teal)}
+.ov-item small{font-family:var(--mono);color:var(--teal)}
+.ov-item span{font-weight:800}
+</style>
+<header class="top">
+<div class="brand"><span aria-hidden="true" class="mark"><svg fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><rect height="12" rx="2" width="18" x="3" y="9"></rect><path d="M12 3v9M8.5 8.5 12 12l3.5-3.5"></path></svg></span><span data-en="Student Union Voting System">نظام تصويت اتحاد الطلاب</span></div>
+<span class="sp"></span>
+<span class="count" id="count">١ / ١٣</span>
+<button class="ib" id="btnLang">EN</button><button class="ib" data-en="☰ Slides" id="btnOv" title="كل السلايدات (O)">☰ السلايدات</button>
+<button aria-pressed="false" class="ib" data-en="Notes" id="btnNotes" title="ملاحظات المقدّم (N)">ملاحظات</button>
+</header>
+<main class="stage" id="stage">
+<!-- 1 cover -->
+<section class="slide" data-title="الغلاف" data-title-en="Cover" id="s1">
+<style>
+.cover h1{font-size:clamp(2.2rem,5.6vw,4.4rem);font-weight:900;line-height:1.15}
+.cover h1 em{font-style:normal;color:var(--teal)}
+.cover .en{font-family:var(--mono);direction:ltr;color:var(--mute);font-size:clamp(.9rem,1.4vw,1.2rem)}
+.cover .tags{display:flex;gap:.5rem;flex-wrap:wrap}
+.cover .live{margin-top:.6rem;padding:1.1rem 1.2rem;border:1px dashed var(--line);border-radius:1rem;background:rgba(20,24,41,.5)}
+.cover .live small{display:block;color:var(--mute);margin-bottom:.7rem;font-size:.8rem}
+</style>
+<div class="wrap cover">
+<div class="eyebrow" data-en="Data Structures course project">مشروع هياكل البيانات · Data Structures</div>
+<h1 data-en="Student Union &lt;em&gt;Voting System&lt;/em&gt;">نظام تصويت <em>اتحاد الطلاب</em></h1>
+<div class="en" data-en="نظام تصويت اتحاد الطلاب">Student Union Voting System</div>
+<div class="tags"><span class="chip v"><bdi dir="ltr">C++</bdi></span><span class="chip v">Linked List</span><span class="chip t">WebAssembly</span><span class="chip">Emscripten</span></div>
+<div class="live"><small data-en="These are the real lists inside the system, with a pulse walking node after node:">دي القوائم الحقيقية اللي جوه النظام، وبتتمشّى عليها node ورا node:</small><div id="coverList"></div></div>
+</div>
+</section>
+<!-- 2 team -->
+<section class="slide" data-title="فريق العمل" data-title-en="Team" id="s-team">
+<style>
+.tm{display:grid;gap:.6rem;max-width:56rem}
+.tr2{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:1rem;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:1rem;padding:.7rem 1.1rem;transition:border-color .2s,transform .2s}
+.tr2:hover{border-color:var(--k);transform:translateX(-4px)}
+.tr2 .av2{width:2.8rem;height:2.8rem;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:1.15rem;color:#fff;background:var(--k);font-family:var(--mono)}
+.tr2 .nm{font-weight:800;font-size:1.1rem;direction:ltr;text-align:left;unicode-bidi:isolate}
+.tr2 .idn{font-family:var(--mono);color:var(--teal);font-weight:600;direction:ltr}
+.tm-h{display:flex;gap:.5rem;flex-wrap:wrap}
+@media (max-width:640px){.tr2{grid-template-columns:auto minmax(0,1fr);}.tr2 .idn,.tr2 .chip{grid-column:2}}
+</style>
+<div class="wrap">
+<div class="eyebrow" data-en="02 — Team">٠٢ — فريق العمل</div>
+<h2 data-en="Who worked on the project">مين اللي اشتغل على المشروع</h2>
+<div class="tm-h"><span class="chip v">Team 12</span><span class="chip t">Group C2</span></div>
+<div class="tm" id="team"></div>
+</div>
+</section>
+<!-- 3 idea -->
+<section class="slide" data-title="الفكرة والهدف" data-title-en="Idea and goal" id="s2">
+<style>
+.stat{display:flex;flex-direction:column;gap:.1rem}
+.stat b{font-size:2.2rem;font-weight:900;color:var(--teal);line-height:1.1;font-variant-numeric:tabular-nums}
+.stat span{color:var(--mute);font-size:.88rem}
+.feat h3{margin-bottom:.35rem}
+.feat p{margin:0;color:var(--mute);font-size:.95rem}
+.feat .how{margin-top:.8rem;padding-top:.7rem;border-top:1px solid var(--line);font-size:.85rem;color:var(--text)}
+.feat .how code{color:var(--amber);font-size:.85em}
+</style>
+<div class="wrap">
+<div class="eyebrow" data-en="03 — Idea and goal">٠٣ — الفكرة والهدف</div>
+<h2 data-en="Fast elections, one vote per student">انتخابات سريعة، وصوت واحد لكل طالب</h2>
+<p class="lead" data-en="A small system that signs a student in with their university ID, lets them vote exactly once, and shows the result live. The academic goal: build all of it on a real Linked List that we wrote ourselves.">الفكرة نظام صغير بيسجّل دخول الطالب برقمه الجامعي، يخليه يصوّت مرة واحدة بس، ويعرض النتيجة لحظة بلحظة. والهدف الدراسي إن كل ده يتبني على Linked List حقيقية مكتوبة بإيدينا.</p>
+<div class="grid g3">
+<div class="card feat"><h3 data-en="One vote per student">صوت واحد لكل طالب</h3><p data-en="Once a student has voted, the same ID cannot vote again.">بعد ما الطالب يصوّت مفيش دخول تاني للتصويت بنفس الرقم.</p><div class="how" data-en="How: the &lt;code&gt;voted&lt;/code&gt; field inside the voter node">السر: الحقل <code>voted</code> جوه الـ node بتاع الناخب</div></div>
+<div class="card feat"><h3 data-en="Live results">نتائج لحظية</h3><p data-en="Every vote is counted the moment it is cast, with no manual counting.">كل صوت بيتحسب في نفس اللحظة من غير عدّ يدوي.</p><div class="how" data-en="How: the &lt;code&gt;votes&lt;/code&gt; counter inside the candidate node">السر: العدّاد <code>votes</code> جوه الـ node بتاع المرشح</div></div>
+<div class="card feat"><h3 data-en="Admin dashboard">لوحة متابعة للمشرف</h3><p data-en="Total votes, turnout, candidate ranking and the winner.">إجمالي الأصوات، نسبة المشاركة، ترتيب المرشحين والفائز.</p><div class="how" data-en="How: walking the list with &lt;code&gt;while (cur != nullptr)&lt;/code&gt;">السر: المرور على القائمة بـ <code>while (cur != nullptr)</code></div></div>
+</div>
+<div class="grid g4">
+<div class="card stat"><b data-en="322" id="loc">٣٢٢</b><span data-en='lines of &lt;bdi dir="ltr"&gt;C++&lt;/bdi&gt;'>سطر <bdi dir="ltr">C++</bdi></span></div>
+<div class="card stat"><b data-en="2">٢</b><span data-en="linked lists: candidates and voters">قائمة مترابطة: مرشحين وناخبين</span></div>
+<div class="card stat"><b data-en="11">١١</b><span data-en="functions called from the UI">دالة بتتنادى من الواجهة</span></div>
+<div class="card stat"><b data-en="0">٠</b><span data-en="ready-made containers (vector or map)">حاويات جاهزة (vector أو map)</span></div>
+</div>
+</div>
+</section>
+<!-- 3 architecture -->
+<section class="slide" data-title="المعمارية" data-title-en="Architecture" id="s3">
+<style>
+.pipe{display:flex;align-items:stretch;gap:.4rem;flex-wrap:wrap}
+.pn{flex:1;min-width:9.5rem;text-align:start;background:var(--panel);border:1.5px solid var(--line);border-radius:1rem;padding:.9rem 1rem;display:flex;flex-direction:column;gap:.15rem;transition:all .2s}
+.pn:hover{border-color:var(--mute)}
+.pn.on{border-color:var(--teal);background:var(--panel2);box-shadow:0 0 0 4px rgba(45,212,191,.12)}
+.pn small{font-family:var(--mono);color:var(--teal);font-size:.75rem}
+.pn b{font-size:1.05rem}
+.pn span{color:var(--mute);font-size:.82rem}
+.pa{align-self:center;color:var(--mute);font-size:1.4rem;padding:0 .1rem}
+.pd{min-height:7.5rem}
+.pd h3{margin-bottom:.3rem}
+.pd p{margin:.2rem 0;color:var(--mute)}
+.pd code{color:var(--amber);font-size:.85em}
+.fx{display:flex;flex-wrap:wrap;gap:.45rem;margin-bottom:.8rem}
+.fx button{font-family:var(--mono);direction:ltr;font-size:.78rem;font-weight:600;padding:.3rem .6rem;border-radius:.55rem;background:var(--panel2);border:1px solid var(--line)}
+.fx button:hover{border-color:var(--violet)}
+.fx button.on{background:var(--violet);border-color:var(--violet);color:#fff}
+.fd{padding:.7rem .9rem;border-radius:.7rem;background:#0F1220;border:1px solid var(--line);min-height:4.2rem}
+.fd code{color:var(--teal)}
+.fd p{margin:.25rem 0 0;color:var(--mute);font-size:.92rem}
+</style>
+<div class="wrap">
+<div class="eyebrow" data-en="04 — Architecture">٠٤ — المعمارية</div>
+<h2 data-en='One &lt;bdi dir="ltr"&gt;C++&lt;/bdi&gt; codebase running inside the browser'>كود <bdi dir="ltr">C++</bdi> واحد بيشتغل جوه المتصفح</h2>
+<p class="lead" data-en='Instead of writing the logic twice, the &lt;bdi dir="ltr"&gt;C++&lt;/bdi&gt; is compiled to WebAssembly and the UI calls it like a library. Click any stage for details.'>بدل ما نكتب المنطق مرتين، الـ <bdi dir="ltr">C++</bdi> بيتحوّل لـ WebAssembly والواجهة بتناديه كأنه مكتبة. دوس على أي مرحلة تشوف تفاصيلها.</p>
+<div class="pipe" id="pipe"></div>
+<div class="grid g2">
+<div class="card pd" id="pipeD"></div>
+<div class="card"><h3 data-en="Functions exported to the UI" style="margin-bottom:.6rem">الدوال المصدّرة للواجهة</h3><div class="fx" id="fx"></div><div class="fd" id="fxD"></div></div>
+</div>
+</div>
+</section>
+<!-- 4 linked lists -->
+<section class="slide" data-title="القوائم المترابطة" data-title-en="Linked lists" id="s4">
+<style>
+.chain{display:flex;align-items:center;gap:0;direction:ltr;overflow-x:auto;padding:.6rem .2rem .8rem;min-width:0}
+.tag{flex:none;font-family:var(--mono);font-size:.72rem;font-weight:600;padding:.2rem .5rem;border-radius:.4rem;background:var(--panel2);border:1px solid var(--line);color:var(--mute)}
+.tag.h{color:var(--amber);border-color:color-mix(in srgb,var(--amber) 50%,var(--line))}
+.ar{flex:none;width:1.7rem;height:.7rem;color:var(--mute)}
+.nd{flex:none;display:flex;direction:ltr;border:1.5px solid var(--k,var(--violet));border-radius:.7rem;background:#0F1220;font-family:var(--mono);font-size:.76rem;transition:box-shadow .2s,background .2s,transform .2s}
+.nd .f{padding:.35rem .6rem;display:flex;flex-direction:column;gap:.1rem;border-inline-end:1px solid var(--line)}
+.nd .f i{font-style:normal;color:var(--mute);font-size:.62rem}
+.nd .f b{font-weight:600;white-space:nowrap}
+.nd .pt{width:1.5rem;display:grid;place-items:center}
+.nd .pt::after{content:"";width:.5rem;height:.5rem;border-radius:50%;background:var(--k,var(--violet))}
+.nd.visit{background:color-mix(in srgb,var(--k,var(--violet)) 28%,#0F1220);box-shadow:0 0 0 3px color-mix(in srgb,var(--k,var(--violet)) 40%,transparent);transform:translateY(-3px)}
+.nd.found{background:color-mix(in srgb,var(--teal) 30%,#0F1220);border-color:var(--teal);box-shadow:0 0 0 4px rgba(45,212,191,.35)}
+.nd.enter{animation:pop .5s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{from{opacity:0;transform:scale(.6) translateY(-14px)}to{opacity:1;transform:none}}
+.mini .nd{font-size:.66rem}.mini .nd .f{padding:.25rem .45rem}
+.ctl{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin-top:.4rem}
+.ctl .in{flex:1;min-width:6rem}
+.res{margin-top:.7rem;font-size:.9rem;color:var(--mute);min-height:1.5rem}
+.res b{color:var(--teal);font-family:var(--mono)}
+.sec h3{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
+</style>
+<div class="wrap">
+<div class="eyebrow" data-en="05 — Linked lists">٠٥ — القوائم المترابطة</div>
+<h2 data-en="Two lists, each node points to the next">قايمتين، وكل node بيشاور على اللي بعده</h2>
+<p class="lead" data-en="Try it yourself. Candidates are added at the end, voters at the start. Every operation really walks the nodes, and we count the steps.">جرّب بنفسك. المرشحين بيتضافوا في الآخر، والناخبين بيتضافوا في الأول. كل عملية بتمشي على الـ nodes فعلاً، وبنعدّ الخطوات.</p>
+<div class="card sec">
+<h3 data-en='Candidates &lt;code&gt;Candidate&lt;/code&gt; &lt;span class="chip"&gt;append at the end&lt;/span&gt;'>المرشحين <code>Candidate</code> <span class="chip">إضافة في الآخر</span></h3>
+<div id="cl4"></div>
+<div class="ctl"><input class="in" dir="ltr" id="c4name" maxlength="14" placeholder="اسم مرشح جديد، مثلاً Mona"/><button class="btn sm" data-en="Append at the end" id="c4add">أضف في الآخر</button></div>
+<div class="res" data-en="We must walk from &lt;code&gt;head&lt;/code&gt; to the last node first, so the operation is &lt;b&gt;O(n)&lt;/b&gt;." id="c4res">لازم نمشي من <code>head</code> لحد آخر node الأول، علشان كده العملية <b>O(n)</b>.</div>
+</div>
+<div class="card sec">
+<h3 data-en='Voters &lt;code&gt;Voter&lt;/code&gt; &lt;span class="chip"&gt;insert at the start&lt;/span&gt;'>الناخبين <code>Voter</code> <span class="chip">إضافة في الأول</span></h3>
+<div id="vl4"></div>
+<div class="ctl"><input class="in" dir="ltr" id="v4id" maxlength="10" placeholder="رقم جامعي، مثلاً 1004" style="max-width:14rem"/><input class="in" dir="ltr" id="v4pw" maxlength="10" placeholder="كلمة مرور" style="max-width:9rem"/><button class="btn sm" data-en="Register voter" id="v4add">سجّل ناخب</button><span style="width:1rem"></span><input class="in" dir="ltr" id="v4find" maxlength="10" placeholder="دوّر على رقم" style="max-width:9rem"/><button class="btn sm ghost" data-en="Search" id="v4fbtn">ابحث</button></div>
+<div class="res" data-en="The insert itself is O(1) because the new node becomes the head. Notice that the newest voter appears first." id="v4res">الإضافة نفسها O(1) لأن الجديد بيبقى هو الـ head. لاحظ إن آخر ناخب بيظهر الأول.</div>
+</div>
+</div>
+</section>
+<!-- 5 code -->
+<section class="slide" data-title="الكود خطوة بخطوة" data-title-en="Code step by step" id="s5">
+<style>
+.ctabs{display:flex;gap:.4rem;flex-wrap:wrap}
+.ctabs button{font-family:var(--mono);direction:ltr;font-size:.8rem;font-weight:600;padding:.4rem .75rem;border-radius:.6rem;background:var(--panel);border:1px solid var(--line)}
+.ctabs button.on{background:var(--violet);border-color:var(--violet);color:#fff}
+.cgrid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:1rem;align-items:start}
+@media (max-width:860px){.cgrid{grid-template-columns:minmax(0,1fr)}}
+.code{direction:ltr;text-align:left;background:#0A0C14;border:1px solid var(--line);border-radius:1rem;padding:.8rem 0;font-family:var(--mono);font-size:.82rem;overflow-x:auto}
+.ln{display:flex;gap:.8rem;padding:.05rem 1rem;white-space:pre;transition:opacity .25s,background .25s;border-inline-start:3px solid transparent}
+.ln i{font-style:normal;color:#4A5278;width:1.4rem;text-align:right;flex:none;user-select:none}
+.ln.dim{opacity:.32}
+.ln.hl{background:rgba(124,92,255,.16);border-inline-start-color:var(--violet)}
+.k{color:#C4A8FF}.t{color:#5EEAD4}.n{color:#FFB38A}.f{color:#8FB8FF}
+.cap{min-height:9rem;display:flex;flex-direction:column;gap:.6rem}
+.cap p{margin:0;font-size:1.02rem}
+.cap .st{font-family:var(--mono);color:var(--teal);font-size:.8rem}
+.cx{display:flex;gap:.5rem;flex-wrap:wrap}
+</style>
+<div class="wrap">
+<div class="eyebrow" data-en="06 — Code step by step">٠٦ — الكود خطوة بخطوة</div>
+<h2 data-en="Four functions that explain the whole project">أربع دوال بتشرح المشروع كله</h2>
+<div class="ctabs" id="ctabs"></div>
+<div class="cgrid">
+<div aria-label="كود C++" class="code" id="code"></div>
+<div class="card cap">
+<div class="st" id="cst"></div>
+<p id="ctx"></p>
+<div class="cx" id="ccx"></div>
+<div style="display:flex;gap:.5rem;margin-top:auto"><button class="btn ghost sm" data-en="Previous" id="cprev">السابق</button><button class="btn sm" data-en="Next step" id="cnext">الخطوة التالية</button></div>
+</div>
+</div>
+</div>
+</section>
+<!-- 6 live demo -->
+<section class="slide" data-title="ديمو شغال" data-title-en="Live demo" id="s6">
+<style>
+.dg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1rem;align-items:start}
+.dg>div,.dg>div>*{min-width:0}
+.dg .col{display:grid;grid-template-columns:minmax(0,1fr);gap:.8rem}
+@media (max-width:900px){.dg{grid-template-columns:minmax(0,1fr)}}
+.app6{min-height:23rem;display:flex;flex-direction:column;gap:.8rem}
+.app6 h3{font-size:1.25rem}
+.app6 .sub{margin:0;color:var(--mute);font-size:.92rem}
+.app6 label{display:block;font-size:.82rem;font-weight:700;color:var(--mute);margin:.5rem 0 .25rem}
+.row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
+.msg{min-height:1.4rem;font-size:.9rem;font-weight:700}
+.msg.bad{color:var(--bad)}.msg.ok{color:var(--teal)}
+.cands{display:grid;grid-template-columns:repeat(auto-fill,minmax(7.5rem,1fr));gap:.6rem}
+.cc{border:1.5px solid var(--line);background:var(--panel2);border-radius:.9rem;padding:.8rem .5rem;display:flex;flex-direction:column;align-items:center;gap:.4rem;font-weight:800;transition:all .15s}
+.cc:hover{border-color:var(--mute)}
+.cc.sel{border-color:var(--k);box-shadow:0 0 0 3px color-mix(in srgb,var(--k) 30%,transparent)}
+.av{width:3rem;height:3rem;border-radius:50%;display:grid;place-items:center;font-size:1.3rem;font-weight:900;color:#fff;background:var(--k)}
+.big{width:4.2rem;height:4.2rem;border-radius:50%;background:var(--teal);display:grid;place-items:center;font-size:2rem;color:#06231F;font-weight:900;margin:0 auto}
+.rcpt{background:#0F1220;border:1px solid var(--line);border-radius:.8rem;padding:.7rem .9rem;display:grid;gap:.35rem;font-size:.9rem}
+.rcpt div{display:flex;justify-content:space-between;gap:1rem}
+.rcpt span{color:var(--mute)}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem}
+.tile{background:#0F1220;border:1px solid var(--line);border-radius:.7rem;padding:.5rem .6rem}
+.tile span{display:block;color:var(--mute);font-size:.7rem}.tile b{font-size:1.2rem;font-variant-numeric:tabular-nums}
+.rb{display:grid;gap:.15rem;margin-top:.5rem}
+.rb .h{display:flex;justify-content:space-between;font-weight:700;font-size:.9rem;gap:.5rem}
+.rb .tr{height:.6rem;border-radius:.4rem;background:#0F1220;overflow:hidden}
+.rb .fl{height:100%;border-radius:.4rem;background:var(--k);transition:width .5s}
+.lead-b{font-size:.68rem;font-weight:800;background:var(--teal);color:#06231F;border-radius:999px;padding:.05rem .5rem;margin-inline-start:.4rem}
+.win{margin-top:.6rem;padding:.6rem .8rem;border-radius:.8rem;border:1px solid color-mix(in srgb,var(--teal) 50%,var(--line));background:rgba(45,212,191,.08);font-weight:800}
+.cons{background:#0A0C14;border:1px solid var(--line);border-radius:1rem;padding:.7rem;direction:ltr;font-family:var(--mono);font-size:.76rem;min-height:9rem;max-height:13rem;overflow:auto;display:flex;flex-direction:column;gap:.3rem}
+.cons .e{display:flex;gap:.5rem;align-items:baseline;flex-wrap:wrap}
+.cons .fn{color:#8FB8FF}.cons .ret{font-weight:600}
+.cons .ret.ok{color:var(--teal)}.cons .ret.bad{color:var(--bad)}.cons .ret.nu{color:var(--mute)}
+.cons .m{color:var(--mute);font-family:var(--font);font-size:.74rem}
+.cons .emp{color:var(--mute);font-family:var(--font)}
+.note6{font-size:.8rem;color:var(--mute);margin:0}
+</style>
+<div class="wrap">
+<div class="eyebrow" data-en="07 — Live demo">٠٧ — ديمو شغال</div>
+<h2 data-en="Try the system as a student and as an admin">جرّب النظام زي ما الطالب والمشرف بيستخدموه</h2>
+<p class="lead" data-en="Sign in with 1001 and password 1234, vote, then sign in as admin (admin123) and check the result. Next to the app you can see the calls that were made, and the lists below them as they change.">سجّل دخول بـ 1001 وكلمة مرور 1234، صوّت، وبعدين ادخل كمشرف (admin123) وشوف النتيجة. جنب التطبيق بتشوف الدوال اللي اتنادت، وتحتها القوائم وهي بتتغيّر.</p>
+<div class="dg">
+<div class="card app6" id="app6"></div>
+<div class="col">
+<div><div class="row" style="justify-content:space-between;margin-bottom:.4rem"><h3 data-en="Calls made" style="font-size:.95rem">الدوال اللي اتنادت</h3><button class="btn ghost sm" data-en="Start over" id="reset6">ابدأ من الأول</button></div><div class="cons" id="cons"></div></div>
+<div class="mini"><h3 data-en="Current state of the lists" style="font-size:.95rem;margin-bottom:.3rem">حالة القوائم دلوقتي</h3><div id="cl6"></div><div id="vl6"></div></div>
+<p class="note6" data-en="The demo runs the same logic and the same return codes as &lt;code&gt;voting.cpp&lt;/code&gt;, but in JavaScript, so the presentation works without the compiled &lt;code&gt;voting.js&lt;/code&gt; file.">الديمو بينفّذ نفس منطق <code>voting.cpp</code> ونفس أكواد الرجوع بالظبط، بس بـ JavaScript علشان العرض يشتغل من غير ملف <code>voting.js</code> المترجم.</p>
+</div>
+</div>
+</div>
+</section>
+<!-- 7 screenshots -->
+<section class="slide" data-title="شاشات المشروع" data-title-en="Project screens" id="s7">
+<style>
+.car{display:flex;gap:1rem;overflow-x:auto;scroll-snap-type:x mandatory;padding:.2rem .1rem .8rem;min-width:0}
+.shot{flex:0 0 min(78%,44rem);min-width:0;scroll-snap-align:center;display:flex;flex-direction:column;gap:.5rem;background:var(--panel);border:1px solid var(--line);border-radius:1rem;padding:.6rem;text-align:start}
+.shot img{width:100%;height:auto;border-radius:.6rem;display:block;border:1px solid var(--line);cursor:zoom-in}
+.shot p{margin:0;padding:0 .3rem .2rem;color:var(--mute);font-size:.92rem}
+.shot p b{color:var(--text)}
+.cn{display:flex;gap:.5rem;align-items:center}
+.feats{display:flex;gap:.45rem;flex-wrap:wrap}
+.lb{position:fixed;inset:0;z-index:60;background:rgba(5,6,12,.92);display:grid;place-items:center;padding:1rem;cursor:zoom-out}
+.lb img{max-width:100%;max-height:100%;border-radius:.7rem;border:1px solid var(--line)}
+</style>
+<div class="wrap">
+<div class="eyebrow" data-en="08 — Project screens">٠٨ — شاشات المشروع</div>
+<h2 data-en="Four screens from real use">أربع شاشات من الاستخدام الفعلي</h2>
+<div class="cn"><button aria-label="الصورة السابقة" class="ib" id="carPrev">→</button><button aria-label="الصورة التالية" class="ib" id="carNext">←</button><span class="count" data-en="Click any image to enlarge it" style="margin-inline-start:.5rem">دوس على أي صورة لتكبيرها</span></div>
+<div class="car" id="car">
+<figure class="shot" style="margin:0"><img alt="شاشة دخول الطالب" loading="lazy" src="assets/login.webp"/><p data-en="&lt;b&gt;1. Student login.&lt;/b&gt; University ID and password, with a demo account 1001 / 1234 filled in with one click."><b>١. دخول الطالب.</b> الرقم الجامعي وكلمة المرور، وحساب تجريبي 1001 / 1234 بيتملّي بضغطة.</p></figure>
+<figure class="shot" style="margin:0"><img alt="شاشة اختيار المرشح" loading="lazy" src="assets/choose.webp"/><p data-en="&lt;b&gt;2. Choose a candidate.&lt;/b&gt; Search, colored cards, and a session timer that closes the session if the student walks away."><b>٢. اختيار المرشح.</b> بحث، كروت ملوّنة، وعدّاد جلسة بيقفل الجلسة لو الطالب سابها.</p></figure>
+<figure class="shot" style="margin:0"><img alt="شاشة إيصال التصويت" loading="lazy" src="assets/done.webp"/><p data-en="&lt;b&gt;3. Vote receipt.&lt;/b&gt; A receipt number like SV-1003-001, and the student's choice is not shown."><b>٣. إيصال التصويت.</b> رقم إيصال زي SV-1003-001، واختيار الطالب مش معروض.</p></figure>
+<figure class="shot" style="margin:0"><img alt="لوحة النتائج" loading="lazy" src="assets/results.webp"/><p data-en="&lt;b&gt;4. Results dashboard.&lt;/b&gt; Total votes, turnout, a donut chart and a bar per candidate, and the winner."><b>٤. لوحة النتائج.</b> إجمالي الأصوات، نسبة المشاركة، رسم دائري وشريط لكل مرشح، والفائز.</p></figure>
+</div>
+<div class="feats"><span class="chip t" data-en="Arabic and English">عربي وإنجليزي</span><span class="chip t" data-en="Dark and light themes">مظهر داكن وفاتح</span><span class="chip t" data-en="Accent colors">ألوان تمييز</span><span class="chip t" data-en="Text size">حجم خط</span><span class="chip t" data-en="Sound effects">مؤثرات صوتية</span><span class="chip t" data-en="Shortcuts: 1–9 and Enter">اختصارات 1–9 وEnter</span><span class="chip t" data-en="CSV export">تصدير CSV</span><span class="chip t" data-en="Print results">طباعة النتائج</span></div>
+</div>
+</section>
+<!-- 8 break it -->
+<section class="slide" data-title="جرّب تكسر النظام" data-title-en="Try to break it" id="s8">
+<style>
+.sc{display:flex;gap:.5rem;flex-wrap:wrap}
+.sc button{padding:.5rem .85rem;border-radius:.7rem;background:var(--panel);border:1px solid var(--line);font-weight:700;font-size:.88rem}
+.sc button:hover{border-color:var(--violet)}
+.sc button.on{border-color:var(--teal);background:var(--panel2)}
+.out{display:grid;gap:.6rem;min-height:10rem}
+.out .e{border:1px solid var(--line);background:#0F1220;border-radius:.8rem;padding:.7rem .9rem;display:grid;gap:.3rem}
+.out .e code{color:#8FB8FF;font-size:.85rem}
+.out .rt{font-family:var(--mono);font-weight:600}
+.out .rt.ok{color:var(--teal)}.out .rt.bad{color:var(--bad)}
+.out p{margin:0;color:var(--mute);font-size:.92rem}
+.out .gd{font-family:var(--mono);direction:ltr;text-align:left;font-size:.78rem;color:var(--amber);background:#0A0C14;border-radius:.5rem;padding:.35rem .6rem}
+</style>
+<div class="wrap">
+<div class="eyebrow" data-en="09 — Try to break it">٠٩ — جرّب تكسر النظام</div>
+<h2 data-en="What happens if someone tries to cheat?">إيه اللي بيحصل لو حد حاول يغش؟</h2>
+<p class="lead" data-en='Pick a scenario and see what the function returns and what blocks the action. Some scenarios change the demo data; the "Start over" button on the demo slide resets it.'>اختار سيناريو وشوف الدالة بترجّع إيه ومين اللي بيمنع العملية. بعض السيناريوهات بتغيّر بيانات الديمو، وزرار "ابدأ من الأول" في سلايد الديمو بيرجّعها.</p>
+<div class="sc" id="sc"></div>
+<div class="out" id="out"><div class="e"><p data-en="Pick a scenario above.">اختار سيناريو من فوق.</p></div></div>
+</div>
+</section>
+<!-- 9 complexity -->
+<section class="slide" data-title="التعقيد" data-title-en="Complexity" id="s9">
+<style>
+.tbl{width:100%;border-collapse:collapse;font-size:.92rem}
+.tbl th,.tbl td{padding:.55rem .7rem;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
+.tbl th{color:var(--mute);font-size:.8rem;font-weight:700}
+.tbl td:nth-child(2){font-family:var(--mono);color:var(--amber);white-space:nowrap}
+.tw{overflow-x:auto}
+.sl{display:grid;gap:.5rem}
+.sl input[type=range]{width:100%;accent-color:var(--violet)}
+.cmp{display:grid;gap:.6rem;margin-top:.4rem}
+.cmp .r{display:grid;grid-template-columns:7.5rem 1fr auto;gap:.6rem;align-items:center;font-size:.9rem}
+.cmp .tr{height:.9rem;background:#0F1220;border-radius:.5rem;overflow:hidden}
+.cmp .fl{height:100%;border-radius:.5rem;transition:width .3s}
+.cmp b{font-family:var(--mono);font-variant-numeric:tabular-nums;min-width:5.5rem;text-align:end}
+</style>
+<div class="wrap">
+<div class="eyebrow" data-en="10 — Complexity">١٠ — التعقيد</div>
+<h2 data-en="A linked list is enough here, and that is not an accident">القائمة المترابطة كفاية هنا، وده مش صدفة</h2>
+<div class="grid g2">
+<div class="card tw"><table class="tbl"><thead><tr><th data-en="Operation">العملية</th><th data-en="Worst case">الأسوأ</th><th data-en="Why">ليه</th></tr></thead><tbody>
+<tr><td><code>addCandidate</code></td><td>O(n)</td><td data-en="We walk to the last node. Becomes O(1) with a &lt;code&gt;tail&lt;/code&gt; pointer.">بنمشي لآخر node. تتحسّن لـ O(1) بمؤشر <code>tail</code>.</td></tr>
+<tr><td><code>findVoter</code></td><td>O(n)</td><td data-en="Linear search from the head.">بحث خطي من الـ head.</td></tr>
+<tr><td><code>addVoter</code></td><td>O(n)</td><td data-en="The duplicate check is O(n), then the insert at the start is O(1).">فحص التكرار O(n) وبعدين إضافة في الأول O(1).</td></tr>
+<tr><td><code>web_vote</code></td><td>O(n + m)</td><td data-en="Find a voter and find a candidate.">بحث عن ناخب وبحث عن مرشح.</td></tr>
+<tr><td><code>web_winner_id</code></td><td>O(m)</td><td data-en="One pass over the candidates.">مرور واحد على المرشحين.</td></tr>
+</tbody></table><p data-en="n = number of voters, m = number of candidates." style="margin:.6rem 0 0;color:var(--mute);font-size:.82rem">n = عدد الناخبين، m = عدد المرشحين.</p></div>
+<div class="card sl"><h3 data-en="If the number of voters grows">لو عدد الناخبين كبر</h3><p data-en="Move the slider to see the worst-case number of comparisons to find one voter." style="margin:0;color:var(--mute);font-size:.9rem">حرّك المؤشر وشوف أسوأ عدد مقارنات للبحث عن ناخب واحد.</p>
+<label data-en='Voters: &lt;b class="mono" id="nval" style="color:var(--teal)"&gt;500&lt;/b&gt;' for="nsl" style="font-size:.85rem;font-weight:700">عدد الناخبين: <b class="mono" id="nval" style="color:var(--teal)">500</b></label>
+<input id="nsl" max="5" min="1" step="0.01" type="range" value="2.7"/>
+<div class="cmp">
+<div class="r"><span>Linked list</span><div class="tr"><div class="fl" id="bl" style="background:var(--coral)"></div></div><b id="vl">500</b></div>
+<div class="r"><span>Hash table</span><div class="tr"><div class="fl" id="bh" style="background:var(--teal)"></div></div><b id="vh">≈ 1</b></div>
+</div>
+<p id="cmpTxt" style="margin:.3rem 0 0;font-size:.9rem"></p>
+</div>
+</div>
+</div>
+</section>
+<!-- 10 limits -->
+<section class="slide" data-title="الحدود والتطوير" data-title-en="Limits and next steps" id="s10">
+<style>
+.lm{display:grid;gap:.6rem}
+.lr{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:.8rem;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:.9rem;padding:.7rem 1rem}
+.lr .a{color:var(--mute);font-size:1.2rem}
+.lr b{display:block;font-size:.95rem}
+.lr span{color:var(--mute);font-size:.85rem}
+.lr .now b{color:var(--amber)}
+.lr .nxt b{color:var(--teal)}
+@media (max-width:760px){.lr{grid-template-columns:minmax(0,1fr)}.lr .a{display:none}}
+</style>
+<div class="wrap">
+<div class="eyebrow" data-en="11 — Limits and next steps">١١ — الحدود والتطوير</div>
+<h2 data-en="A learning prototype, and the path to production">ده نموذج تعليمي، وده اللي يوصّله للإنتاج</h2>
+<p class="lead" data-en="What is missing is clear and known, and each point has a specific fix.">اللي ناقص واضح ومعروف، وكل نقطة ليها حل محدد.</p>
+<div class="lm">
+<div class="lr"><div class="now"><b data-en="Passwords are plain text">كلمات المرور نص عادي</b><span data-en="Stored as-is in &lt;code&gt;Voter.password&lt;/code&gt;.">محفوظة زي ما هي في <code>Voter.password</code>.</span></div><div class="a">←</div><div class="nxt"><b data-en="Store a salted hash">تخزين hash مع salt</b><span data-en="bcrypt or argon2, never compare plain text.">bcrypt أو argon2، ومفيش مقارنة نصية.</span></div></div>
+<div class="lr"><div class="now"><b data-en="Admin password is hardcoded">كلمة مرور المشرف ثابتة في الكود</b><span data-en="The value &lt;code&gt;admin123&lt;/code&gt; sits inside the file itself.">القيمة <code>admin123</code> موجودة جوه الملف نفسه.</span></div><div class="a">←</div><div class="nxt"><b data-en="Accounts and roles on a server">حسابات وصلاحيات على سيرفر</b><span data-en="A real sign-in for the admin.">تسجيل دخول حقيقي للمشرف.</span></div></div>
+<div class="lr"><div class="now"><b data-en="All checks run on the user's side">التحقق كله عند المستخدم</b><span data-en="The code runs in the browser, so anyone can modify it.">الكود بيشتغل في المتصفح، فأي حد يقدر يعدّله.</span></div><div class="a">←</div><div class="nxt"><b data-en="A backend counts the votes">backend يعدّ الأصوات</b><span data-en="The browser sends the request and the server decides.">المتصفح يبعت الطلب والسيرفر يقرر.</span></div></div>
+<div class="lr"><div class="now"><b data-en="Data lives in memory only">البيانات في الذاكرة بس</b><span data-en="The UI rebuilds it from an event log kept in the browser.">الواجهة بتعيد بناءها من سجل أحداث في المتصفح.</span></div><div class="a">←</div><div class="nxt"><b data-en="A database">قاعدة بيانات</b><span data-en="Votes stay saved after the page is closed.">الأصوات تفضل محفوظة بعد إغلاق الصفحة.</span></div></div>
+<div class="lr"><div class="now"><b data-en="Linear search, and append walks to the end">بحث خطي وإضافة بتمشي للآخر</b><span data-en="Fine for 3 voters, slow for thousands.">كافي لـ ٣ ناخبين، بطيء لآلاف.</span></div><div class="a">←</div><div class="nxt"><b data-en="Hash table and tail pointer">hash table و tail pointer</b><span data-en="Near O(1) lookup and O(1) append.">بحث تقريباً O(1) وإضافة O(1).</span></div></div>
+</div>
+</div>
+</section>
+<!-- 11 thanks -->
+<section class="slide" data-title="أسئلة محتملة" data-title-en="Likely questions" id="s11">
+<style>
+.qa{display:grid;gap:.6rem}
+.qa details{background:var(--panel);border:1px solid var(--line);border-radius:.9rem;padding:.2rem 1rem}
+.qa summary{cursor:pointer;font-weight:800;padding:.7rem 0;list-style:none;display:flex;justify-content:space-between;gap:1rem}
+.qa summary::after{content:"+";color:var(--teal);font-size:1.3rem;line-height:1}
+.qa details[open] summary::after{content:"−"}
+.qa summary::-webkit-details-marker{display:none}
+.qa p{margin:0 0 .8rem;color:var(--mute)}
+.qa code{color:var(--amber);font-size:.85em}
+.end h2{font-size:clamp(2rem,4.6vw,3.4rem)}
+.end h2 em{font-style:normal;color:var(--teal)}
+</style>
+<div class="wrap end">
+<div class="eyebrow" data-en="12 — Questions">١٢ — أسئلة</div>
+<h2 data-en="Questions are &lt;em&gt;welcome&lt;/em&gt;">اتفضّل <em>بأسئلتك</em></h2>
+<div class="qa">
+<details><summary data-en="Why a linked list and not an array?">ليه Linked List مش array؟</summary><p data-en="Insertion needs no fixed size in advance and no shifting of elements, and it is the point of the course. The cost is linear search, and we cover the fix on the complexity slide.">الإضافة من غير تحديد حجم مسبق ومن غير نقل عناصر، وده كمان هدف المادة. التكلفة إن البحث خطي، وبنشرح حلها في سلايد التعقيد.</p></details>
+<details><summary data-en="Why WebAssembly?">ليه WebAssembly؟</summary><p data-en='So we write the logic once in &lt;bdi dir="ltr"&gt;C++&lt;/bdi&gt; and it runs in the browser with the same behavior, with no server and no JavaScript rewrite.'>علشان نكتب المنطق مرة واحدة بـ <bdi dir="ltr">C++</bdi> ويشتغل في المتصفح بنفس السلوك، من غير سيرفر ومن غير إعادة كتابة بـ JavaScript.</p></details>
+<details><summary data-en="How do you stop voting twice?">إزاي بتمنع التصويت مرتين؟</summary><p data-en="The voter node holds &lt;code&gt;voted&lt;/code&gt;. &lt;code&gt;web_vote&lt;/code&gt; returns 0 if it is &lt;code&gt;true&lt;/code&gt;, and &lt;code&gt;web_login&lt;/code&gt; returns 2 even earlier.">الـ node بتاع الناخب فيه <code>voted</code>. الدالة <code>web_vote</code> بترجّع 0 لو القيمة <code>true</code>، و<code>web_login</code> بترجّع 2 قبلها.</p></details>
+<details><summary data-en="What if there is a tie?">لو حصل تعادل؟</summary><p data-en="&lt;code&gt;web_winner_id&lt;/code&gt; uses &lt;code&gt;&amp;gt;&lt;/code&gt;, not &lt;code&gt;&amp;gt;=&lt;/code&gt;, so it returns the first candidate who reached the top count. The UI shows a tie message instead of declaring a winner.">دالة <code>web_winner_id</code> بتستخدم <code>&gt;</code> مش <code>&gt;=</code>، فبترجّع أول مرشح وصل لأعلى رقم. والواجهة بتعرض رسالة تعادل بدل ما تعلن فايز.</p></details>
+<details><summary data-en="Is it secure?">النظام آمن؟</summary><p data-en="It is a learning prototype. Slide 11 lists every known weakness and the proposed fix.">هو نموذج تعليمي. السلايد الحادي عشر فيه كل نقطة ضعف معروفة والحل المقترح لها.</p></details>
+</div>
+</div>
+</section>
+<section class="slide" data-title="شكراً" data-title-en="Thank you" id="s-end">
+<style>
+.fin{align-items:center;text-align:center}
+.fin .ring{width:6rem;height:6rem;border-radius:50%;display:grid;place-items:center;background:var(--teal);color:#06231F;font-size:2.8rem;font-weight:900;position:relative}
+.fin .ring::after{content:"";position:absolute;inset:-.6rem;border-radius:50%;border:2px solid var(--teal);opacity:.0;animation:ping 2.4s ease-out infinite}
+@keyframes ping{0%{transform:scale(.85);opacity:.7}100%{transform:scale(1.5);opacity:0}}
+.fin h2{font-size:clamp(2.2rem,5.4vw,4rem)}
+.fin h2 em{font-style:normal;color:var(--teal)}
+.fin .lead{max-width:48ch}
+.fin .who{display:flex;gap:.45rem;flex-wrap:wrap;justify-content:center;max-width:52rem}
+.fin .acts{display:flex;gap:.6rem;flex-wrap:wrap;justify-content:center}
+</style>
+<div class="wrap fin">
+<div aria-hidden="true" class="ring">✓</div>
+<div class="eyebrow" data-en="13 — Thank you">١٣ — شكراً</div>
+<h2 data-en="Thank you to our &lt;em&gt;examiners&lt;/em&gt;">شكراً للجنة <em>المناقشة</em></h2>
+<p class="lead" data-en="Thank you for your time, your attention and your feedback. We are glad to hear any comment or suggestion that makes the project better.">شكراً لوقتكم واهتمامكم وملاحظاتكم. هنكون سعداء بأي تعليق أو اقتراح يخلّي المشروع أحسن.</p>
+<div class="who"><span class="chip v">Team 12</span><span class="chip t">Group C2</span></div>
+<div class="who" id="endTeam"></div>
+<div class="acts"><button class="btn" data-en="Back to the questions" id="goQa">ارجع للأسئلة</button><button class="btn ghost" data-en="Open the demo" id="goDemo">افتح الديمو</button><button class="btn ghost" data-en="Back to the start" id="goStart">ارجع للبداية</button></div>
+</div>
+</section>
+<aside class="notes" hidden="" id="notes"><p><b data-en="Note:">ملاحظة:</b><span id="notesTxt"></span></p></aside>
+<div class="ov" hidden="" id="ov"><div class="ov-grid" id="ovGrid"></div></div>
+</main>
+<footer class="bar">
+<button class="btn ghost" data-en="← Previous" id="prev">→ السابق</button>
+<div class="dots" id="dots"></div>
+<button class="btn" data-en="Next →" id="next">التالي ←</button>
+</footer>
+</div>
+<div class="lb" hidden="" id="lb"><img alt=""/></div>
+<script>
+/* ============ language (Arabic is the default, English is a full second version) ============ */
+let LANG='ar';
+try{const sv=localStorage.getItem('sv_pres_lang');if(sv==='en'||sv==='ar')LANG=sv}catch(e){}
+const T=(a,e)=>LANG==='ar'?a:e;
+const P=x=>Array.isArray(x)?x[LANG==='ar'?0:1]:x;
+const ar=n=>Number(n).toLocaleString(LANG==='ar'?'ar-EG':'en');
+
+/* ============ engine: same logic and return codes as voting.cpp ============ */
+const E=(()=>{
+  let candHead,voterHead,nextCandId,totalVotes;
+  const subs=new Set(),logSubs=new Set(),calls=[];
+  const LOGGED=new Set(['web_init','web_login','web_vote','web_admin_login','web_add_candidate','web_add_voter']);
+  const MUT=new Set(['web_init','web_vote','web_add_candidate','web_add_voter']);
+  function appendCand(name){const node={id:nextCandId++,name,votes:0,next:null};if(!candHead){candHead=node}else{let cur=candHead;while(cur.next)cur=cur.next;cur.next=node}return node}
+  function findVoter(id){let cur=voterHead;while(cur){if(cur.id===id)return cur;cur=cur.next}return null}
+  function findCand(id){let cur=candHead;while(cur){if(cur.id===id)return cur;cur=cur.next}return null}
+  function addVoter(id,pw){if(findVoter(id))return false;voterHead={id,pw,voted:false,next:voterHead};return true}
+  const api={
+    web_init(){candHead=voterHead=null;nextCandId=1;totalVotes=0;['Ahmed','Sara','Omar'].forEach(appendCand);['1001','1002','1003'].forEach(i=>addVoter(i,'1234'))},
+    web_login(id,pw){const v=findVoter(id);if(!v||v.pw!==pw)return 1;if(v.voted)return 2;return 0},
+    web_candidate_count(){let n=0,c=candHead;while(c){n++;c=c.next}return n},
+    web_candidate_name(id){const c=findCand(id);return c?c.name:''},
+    web_candidate_votes(id){const c=findCand(id);return c?c.votes:0},
+    web_total_votes(){return totalVotes},
+    web_vote(id,cid){const v=findVoter(id),c=findCand(cid);if(!v||!c||v.voted)return 0;c.votes++;v.voted=true;totalVotes++;return 1},
+    web_winner_id(){if(totalVotes===0)return 0;let best=candHead,cur=candHead;while(cur){if(cur.votes>best.votes)best=cur;cur=cur.next}return best.id},
+    web_admin_login(pw){return pw==='admin123'?1:0},
+    web_add_candidate(name){if(!name)return 0;appendCand(name);return 1},
+    web_add_voter(id,pw){if(!id||!pw)return 0;return addVoter(id,pw)?1:0}
+  };
+  function notify(){subs.forEach(f=>f())}
+  function call(fn,...a){const r=api[fn](...a);if(LOGGED.has(fn)){const e={fn,a,r};calls.unshift(e);calls.length=Math.min(calls.length,40);logSubs.forEach(f=>f())}if(MUT.has(fn))notify();return r}
+  api.web_init();
+  return{
+    call,calls,subs,logSubs,
+    cands(){const a=[];let c=candHead;while(c){a.push(c);c=c.next}return a},
+    voters(){const a=[];let v=voterHead;while(v){a.push(v);v=v.next}return a},
+    tailPath(){const p=[];let c=candHead;while(c){p.push(String(c.id));c=c.next}return p},
+    findPath(id){const p=[];let v=voterHead;while(v){p.push(v.id);if(v.id===id)return{p,hit:true};v=v.next}return{p,hit:false}},
+    clearLog(){calls.length=0;logSubs.forEach(f=>f())}
+  };
+})();
+
+/* ============ helpers ============ */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const COL=['#7C5CFF','#2DD4BF','#FF7A59','#F5B73B','#4C9AFF','#EC5FA8','#8BC34A','#00BCD4'];
+const colOf=id=>COL[(id-1)%COL.length];
+const AR_NAMES={Ahmed:'أحمد',Sara:'سارة',Omar:'عمر'};
+const dn=n=>(LANG==='ar'&&AR_NAMES[n])||n;
+const ARROW='<svg class="ar" viewBox="0 0 28 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 5h24M21 1.5 26 5l-5 3.5"/></svg>';
+const NULLT='<span class="tag">null</span>';
+function candChain(){
+  let h='<div class="chain"><span class="tag h">head</span>'+ARROW;
+  E.cands().forEach(c=>{h+=`<div class="nd" data-c="${c.id}" style="--k:${colOf(c.id)}"><div class="f"><i>id</i><b>${c.id}</b></div><div class="f"><i>name</i><b>${esc(c.name)}</b></div><div class="f"><i>votes</i><b>${c.votes}</b></div><div class="pt"></div></div>`+ARROW});
+  return h+NULLT+'</div>';
+}
+function voterChain(){
+  let h='<div class="chain"><span class="tag h">head</span>'+ARROW;
+  E.voters().forEach(v=>{h+=`<div class="nd" data-v="${esc(v.id)}" style="--k:${v.voted?'#2DD4BF':'#98A0C4'}"><div class="f"><i>id</i><b>${esc(v.id)}</b></div><div class="f"><i>password</i><b>••••</b></div><div class="f"><i>voted</i><b style="color:${v.voted?'var(--teal)':'var(--mute)'}">${v.voted}</b></div><div class="pt"></div></div>`+ARROW});
+  return h+NULLT+'</div>';
+}
+function renderLists(){
+  $('cl4').innerHTML=candChain();$('vl4').innerHTML=voterChain();
+  $('cl6').innerHTML=candChain();$('vl6').innerHTML=voterChain();
+  $('coverList').innerHTML=candChain();
+}
+function nodeEl(kind,id){return document.querySelector(`#${kind==='c'?'cl4':'vl4'} [data-${kind}="${CSS.escape(String(id))}"]`)}
+async function walk(kind,ids,hit){
+  for(const id of ids){const el=nodeEl(kind,id);if(!el)continue;el.classList.add('visit');el.scrollIntoView({block:'nearest',inline:'center'});await sleep(330);el.classList.remove('visit')}
+  if(hit&&ids.length){const el=nodeEl(kind,ids[ids.length-1]);if(el)el.classList.add('found')}
+}
+E.subs.add(renderLists);
+
+/* ============ cover: pulse that walks the real list ============ */
+let coverIx=0;
+setInterval(()=>{
+  if(cur!==0)return;
+  const els=[...document.querySelectorAll('#coverList .nd')];if(!els.length)return;
+  els.forEach(e=>e.classList.remove('visit'));
+  els[coverIx%els.length].classList.add('visit');coverIx++;
+},650);
+
+/* ============ slide 3: pipeline + exports ============ */
+const EMCC='<p><code style="display:block;white-space:normal;word-break:break-all;background:#0A0C14;border:1px solid var(--line);border-radius:.6rem;padding:.5rem .7rem;text-align:left">emcc voting.cpp -O2 --no-entry -sSINGLE_FILE=1</code></p>';
+const PIPE=[
+  {k:'1',t:'voting.cpp',s:['المنطق والقوائم','Logic and lists'],d:[
+    '<h3>الكود الأصلي</h3><p>فيه الـ <code>struct</code> بتاعة المرشح والناخب، وكل عمليات القوائم. نفس الملف بيشتغل كبرنامج كونسول عادي، أو كمكتبة لما نترجمه للويب.</p><p>دوال الويب كلها <code>web_*</code> وموجودة تحت <code>#ifdef __EMSCRIPTEN__</code>.</p>',
+    '<h3>The source</h3><p>It holds the <code>struct</code>s for the candidate and the voter, and every list operation. The same file runs as a normal console program, or as a library when compiled for the web.</p><p>All web functions are named <code>web_*</code> and live under <code>#ifdef __EMSCRIPTEN__</code>.</p>']},
+  {k:'2',t:'emcc',s:['ملف build.bat','build.bat file'],d:[
+    '<h3>الترجمة</h3><p>أمر واحد في <code>build.bat</code>:</p>'+EMCC+'<p>بنحدد فيه الدوال الإحدى عشرة اللي الواجهة مسموح تناديها، وبنفعّل <code>cwrap</code> علشان تنادي الدوال بسهولة.</p>',
+    '<h3>Compiling</h3><p>One command in <code>build.bat</code>:</p>'+EMCC+'<p>It lists the eleven functions the UI is allowed to call, and enables <code>cwrap</code> so they are easy to call.</p>']},
+  {k:'3',t:'voting.js',s:['WebAssembly جوه JS','WebAssembly inside JS'],d:[
+    '<h3>الناتج</h3><p>الخيار <code>SINGLE_FILE=1</code> بيحط الـ WebAssembly جوه ملف JavaScript واحد، فمفيش ملفات تانية تتنقل مع المشروع.</p>',
+    '<h3>The output</h3><p>The <code>SINGLE_FILE=1</code> option embeds the WebAssembly inside one JavaScript file, so nothing else has to travel with the project.</p>']},
+  {k:'4',t:'index.html',s:['الواجهة','The UI'],d:[
+    '<h3>الواجهة</h3><p>بتنادي كل دالة عن طريق <code>Module.cwrap</code>. ولو <code>voting.js</code> مش موجود، بتشتغل بنسخة JavaScript بنفس المنطق، وبتظهر رسالة صغيرة تقول إن ده الوضع الحالي.</p>',
+    '<h3>The UI</h3><p>It calls every function through <code>Module.cwrap</code>. If <code>voting.js</code> is missing, it runs a JavaScript version with the same logic and shows a small note saying so.</p>']}
+];
+const EXP=[
+  ['web_init()',['ترجّع: لا شيء','Returns: nothing'],['بتمسح كل حاجة وتحمّل البيانات الافتراضية: ٣ مرشحين و٣ ناخبين.','Clears everything and loads the default data: 3 candidates and 3 voters.']],
+  ['web_login(id, pw)',['ترجّع: 0 أو 1 أو 2','Returns: 0, 1 or 2'],['0 مسموح له يصوّت، 1 بيانات غلط، 2 صوّت قبل كده.','0 allowed to vote, 1 wrong credentials, 2 already voted.']],
+  ['web_candidate_count()',['ترجّع: int','Returns: int'],['عدد المرشحين بالمرور على القائمة.','The number of candidates, by walking the list.']],
+  ['web_candidate_name(id)',['ترجّع: string','Returns: string'],['اسم المرشح، أو نص فاضي لو الـ id مش موجود.','The candidate name, or an empty string if the id does not exist.']],
+  ['web_candidate_votes(id)',['ترجّع: int','Returns: int'],['عدد أصوات المرشح.','The candidate\'s vote count.']],
+  ['web_total_votes()',['ترجّع: int','Returns: int'],['إجمالي الأصوات المسجّلة.','The total of recorded votes.']],
+  ['web_vote(id, candidateId)',['ترجّع: 1 أو 0','Returns: 1 or 0'],['1 اتسجّل الصوت، 0 مرفوض لو الناخب أو المرشح مش موجود أو الناخب صوّت قبل كده.','1 vote recorded, 0 rejected if the voter or the candidate does not exist or the voter already voted.']],
+  ['web_winner_id()',['ترجّع: id أو 0','Returns: id or 0'],['id المرشح الأعلى أصواتاً، و0 لو لسه مفيش أصوات.','The id of the candidate with the most votes, or 0 if there are no votes yet.']],
+  ['web_admin_login(pw)',['ترجّع: 1 أو 0','Returns: 1 or 0'],['بتقارن كلمة مرور المشرف.','Compares the admin password.']],
+  ['web_add_candidate(name)',['ترجّع: 1 أو 0','Returns: 1 or 0'],['بتضيف مرشح في آخر القائمة، وبترفض الاسم الفاضي.','Appends a candidate at the end of the list and rejects an empty name.']],
+  ['web_add_voter(id, pw)',['ترجّع: 1 أو 0','Returns: 1 or 0'],['بتضيف ناخب في أول القائمة، وبترفض الرقم المكرر أو الحقول الفاضية.','Inserts a voter at the start of the list and rejects a duplicate ID or empty fields.']]
+];
+let pipeI=0,expI=1;
+function drawPipe(){
+  $('pipe').innerHTML=PIPE.map((p,ix)=>(ix?'<span class="pa">←</span>':'')+`<button class="pn${ix===pipeI?' on':''}" data-i="${ix}"><small>${p.k}</small><b class="mono">${p.t}</b><span>${P(p.s)}</span></button>`).join('');
+  $('pipeD').innerHTML=P(PIPE[pipeI].d);
+}
+function drawExp(){
+  $('fx').innerHTML=EXP.map((e,ix)=>`<button data-i="${ix}" class="${ix===expI?'on':''}">${e[0].split('(')[0]}</button>`).join('');
+  const e=EXP[expI];$('fxD').innerHTML=`<code>${esc(e[0])}</code> <span class="chip" style="margin-inline-start:.4rem">${P(e[1])}</span><p>${P(e[2])}</p>`;
+}
+$('pipe').onclick=e=>{const b=e.target.closest('.pn');if(b){pipeI=+b.dataset.i;drawPipe()}};
+$('fx').onclick=e=>{const b=e.target.closest('button');if(b){expI=+b.dataset.i;drawExp()}};
+
+/* ============ slide 4: interactive lists ============ */
+let busy=false;
+async function guard(fn){if(busy)return;busy=true;try{await fn()}finally{busy=false}}
+$('c4add').onclick=()=>guard(async()=>{
+  const name=$('c4name').value.trim();const res=$('c4res');
+  if(!name){res.innerHTML=T('اكتب اسم المرشح الأول.','Type the candidate name first.');return}
+  const path=E.tailPath();
+  await walk('c',path,false);
+  E.call('web_add_candidate',name);
+  $('c4name').value='';
+  const el=document.querySelector('#cl4 .nd:nth-last-of-type(1)');if(el)el.classList.add('enter');
+  res.innerHTML=T(`مشينا على <b>${path.length}</b> node علشان نوصل للآخر، وربطنا الجديد بـ <code>cur->next</code>. كل مرشح جديد بيزوّد خطوة.`,`We walked <b>${path.length}</b> nodes to reach the end, then linked the new one with <code>cur->next</code>. Every new candidate adds one more step.`);
+});
+$('v4add').onclick=()=>guard(async()=>{
+  const id=$('v4id').value.trim(),pw=$('v4pw').value.trim();const res=$('v4res');
+  if(!id||!pw){res.innerHTML=T('اكتب الرقم الجامعي وكلمة المرور.','Type the university ID and a password.');return}
+  const f=E.findPath(id);
+  await walk('v',f.p,f.hit);
+  const ok=E.call('web_add_voter',id,pw);
+  if(!ok){res.innerHTML=T(`الرقم <b>${esc(id)}</b> موجود بعد <b>${f.p.length}</b> خطوة، فالدالة رجّعت <b>false</b> وماضافتش حاجة.`,`ID <b>${esc(id)}</b> was found after <b>${f.p.length}</b> steps, so the function returned <b>false</b> and added nothing.`);await sleep(900);renderLists();return}
+  $('v4id').value='';$('v4pw').value='';
+  const el=document.querySelector('#vl4 .nd');if(el)el.classList.add('enter');
+  res.innerHTML=T(`فحص التكرار عدّى على <b>${f.p.length}</b> node ومالقاش الرقم. بعدها الإضافة نفسها خطوة واحدة: <code>node->next = voterHead</code>.`,`The duplicate check passed over <b>${f.p.length}</b> nodes and did not find the ID. The insert itself is then one step: <code>node->next = voterHead</code>.`);
+});
+$('v4fbtn').onclick=()=>guard(async()=>{
+  const id=$('v4find').value.trim();const res=$('v4res');
+  if(!id){res.innerHTML=T('اكتب الرقم اللي عايز تدوّر عليه.','Type the ID you want to look up.');return}
+  const f=E.findPath(id);
+  await walk('v',f.p,f.hit);
+  res.innerHTML=f.hit?T(`لقينا <b>${esc(id)}</b> بعد <b>${f.p.length}</b> خطوة.`,`Found <b>${esc(id)}</b> after <b>${f.p.length}</b> steps.`):T(`مالقيناش <b>${esc(id)}</b>. فحصنا كل الـ <b>${f.p.length}</b> nodes ووصلنا لـ <code>nullptr</code>، وده الأسوأ.`,`<b>${esc(id)}</b> was not found. We checked all <b>${f.p.length}</b> nodes and reached <code>nullptr</code>, which is the worst case.`);
+  await sleep(1400);document.querySelectorAll('#vl4 .found').forEach(e=>e.classList.remove('found'));
+});
+
+/* ============ slide 5: code walkthrough ============ */
+const SNIP={
+ addCandidate:{cx:['O(n)',['إضافة في الآخر','Append at the end']],code:`void addCandidate(string name) {
+    Candidate* node = new Candidate;
+    node->id = nextCandId++;
+    node->name = name;
+    node->votes = 0;
+    node->next = nullptr;
+
+    if (candHead == nullptr) {
+        candHead = node;
+    } else {
+        Candidate* cur = candHead;
+        while (cur->next != nullptr) {
+            cur = cur->next;
+        }
+        cur->next = node;
+    }
+}`,steps:[
+  [[1,5],'بنعمل node جديد بـ new، وندّيه id تلقائي، وعدّاد أصوات صفر، و next = nullptr لأنه لسه آخر واحد.','We create a new node with new, give it an automatic id, a vote counter of zero, and next = nullptr because it is the last one for now.'],
+  [[7,8],'لو القايمة فاضية، الـ node الجديد بيبقى هو الـ head وخلصنا.','If the list is empty, the new node becomes the head and we are done.'],
+  [[10,13],'غير كده، بنمشي من الـ head ونكمّل طول ما فيه node بعده، لحد ما نقف عند آخر واحدة. المرور ده هو سبب O(n).','Otherwise we walk from the head for as long as there is a node after the current one, until we stand on the last node. This walk is why it is O(n).'],
+  [[14,14],'نربط آخر node بالجديد، فيبقى هو الآخر الجديد.','We link the last node to the new one, so it becomes the new last node.']]},
+ findVoter:{cx:['O(n)',['بحث خطي','Linear search']],code:`Voter* findVoter(string id) {
+    Voter* cur = voterHead;
+    while (cur != nullptr) {
+        if (cur->id == id) return cur;
+        cur = cur->next;
+    }
+    return nullptr;
+}`,steps:[
+  [[1,1],'بنبدأ من الـ head.','We start at the head.'],
+  [[2,5],'نمشي node ورا node. لو الرقم الجامعي مطابق نرجّع عنوان الـ node فوراً.','We move node by node. If the university ID matches, we return that node at once.'],
+  [[6,6],'لو وصلنا لـ nullptr يبقى الناخب مش موجود، فنرجّع nullptr. النداء اللي بعده بيفحص ده.','If we reach nullptr, the voter does not exist, so we return nullptr. The caller checks for that.']]},
+ addVoter:{cx:['O(n)',['فحص + إضافة O(1)','Check + O(1) insert']],code:`bool addVoter(string id, string password) {
+    if (findVoter(id) != nullptr) {
+        return false;
+    }
+    Voter* node = new Voter;
+    node->id = id;
+    node->password = password;
+    node->voted = false;
+    node->next = voterHead;
+    voterHead = node;
+    return true;
+}`,steps:[
+  [[1,3],'أول حاجة نتأكد إن الرقم مش مكرر، وده بيستخدم findVoter اللي فوق.','First we make sure the ID is not a duplicate, using findVoter from above.'],
+  [[4,7],'بنعمل node جديد ونملّي بياناته، و voted = false لأن لسه ما صوّتش.','We create a new node and fill it in, with voted = false because they have not voted yet.'],
+  [[8,9],'الجديد بيشاور على الـ head القديم، وبعدين يبقى هو الـ head. عملية من خطوتين مهما كانت القايمة طويلة.','The new node points at the old head, then becomes the head. Two steps no matter how long the list is.']]},
+ web_vote:{cx:['O(n + m)',['قلب النظام','The core of the system']],code:`int web_vote(const char* id, int candidateId) {
+    Voter* v = findVoter(id);
+    Candidate* c = findCandidate(candidateId);
+    if (v == nullptr || c == nullptr || v->voted) return 0;
+    c->votes++;
+    v->voted = true;
+    totalVotes++;
+    return 1;
+}`,steps:[
+  [[1,2],'بندوّر على الناخب وعلى المرشح في القايمتين.','We look up the voter and the candidate in the two lists.'],
+  [[3,3],'شرط الحماية: لو أي واحد منهم مش موجود، أو الناخب صوّت قبل كده، بنرجّع 0 ومفيش حاجة بتتغيّر.','The guard: if either one does not exist, or the voter already voted, we return 0 and nothing changes.'],
+  [[4,6],'نزوّد صوت المرشح، ونعلّم الناخب إنه صوّت، ونزوّد الإجمالي. التلات سطور دول بيحققوا "صوت واحد لكل طالب".','We add a vote to the candidate, mark the voter as voted, and increase the total. These three lines deliver "one vote per student".'],
+  [[7,7],'نرجّع 1 والواجهة تعرض الإيصال.','We return 1 and the UI shows the receipt.']]}
+};
+let snipK='addCandidate',stepI=-1;
+const KW=/\b(if|else|while|return|new|nullptr|true|false)\b/g,TY=/\b(Candidate|Voter|string|int|bool|void|const|char)\b/g;
+function hi(l){return esc(l).replace(KW,'<span class="k">$1</span>').replace(TY,'<span class="t">$1</span>').replace(/\b(\d+)\b/g,'<span class="n">$1</span>').replace(/\b(find\w+|add\w+|web_\w+)(?=\()/g,'<span class="f">$1</span>')}
+function drawCode(){
+  const s=SNIP[snipK];
+  $('ctabs').innerHTML=Object.keys(SNIP).map(k=>`<button data-k="${k}" class="${k===snipK?'on':''}">${k}</button>`).join('');
+  const st=stepI>=0?s.steps[stepI][0]:null;
+  $('code').innerHTML=s.code.split('\n').map((l,i)=>`<div class="ln${st?(i>=st[0]&&i<=st[1]?' hl':' dim'):''}"><i>${i+1}</i><span>${hi(l)||' '}</span></div>`).join('');
+  $('ccx').innerHTML=`<span class="chip t mono">${s.cx[0]}</span><span class="chip">${P(s.cx[1])}</span>`;
+  $('cst').textContent=stepI>=0?T(`الخطوة ${ar(stepI+1)} من ${ar(s.steps.length)}`,`Step ${stepI+1} of ${s.steps.length}`):T('اضغط على "الخطوة التالية" للبدء','Press "Next step" to begin');
+  $('ctx').textContent=stepI>=0?T(s.steps[stepI][1],s.steps[stepI][2]):T('الكود كامل قدامك. اضغط على الزرار وهنفتح كل جزء بالتفصيل.','The full code is in front of you. Press the button and we will open each part in detail.');
+  $('cprev').disabled=stepI<0;
+  $('cprev').textContent=T('السابق','Previous');
+  $('cnext').textContent=stepI>=s.steps.length-1?T('من الأول','Restart'):T('الخطوة التالية','Next step');
+}
+$('ctabs').onclick=e=>{const b=e.target.closest('button');if(b){snipK=b.dataset.k;stepI=-1;drawCode()}};
+$('cnext').onclick=()=>{const n=SNIP[snipK].steps.length;stepI=stepI>=n-1?-1:stepI+1;drawCode()};
+$('cprev').onclick=()=>{if(stepI>=0){stepI--;drawCode()}};
+
+/* ============ slide 6: live demo app ============ */
+let scr='login',voter='',pick=0,confirming=false,msg=['',''];
+const A6=$('app6');
+function say(t,k){msg=[t,k||'']}
+function msgHTML(){return `<div class="msg ${msg[1]}">${esc(msg[0])}</div>`}
+function drawApp(){
+  if(scr==='login'){
+    A6.innerHTML=`<h3>${T('دخول الطالب','Student login')}</h3><p class="sub">${T('سجّل الدخول برقمك الجامعي علشان تصوّت.','Sign in with your university ID to vote.')}</p>
+    <div><label for="a-id">${T('الرقم الجامعي','University ID')}</label><input class="in" id="a-id" dir="ltr" placeholder="1001" autocomplete="off"><label for="a-pw">${T('كلمة المرور','Password')}</label><input class="in" id="a-pw" type="password" dir="ltr" autocomplete="off"></div>
+    <div class="row"><button class="btn" id="a-go">${T('تسجيل الدخول','Sign in')}</button><button class="btn ghost" id="a-adm">${T('المشرف','Admin')}</button></div>${msgHTML()}
+    <div class="row"><span style="color:var(--mute);font-size:.85rem">${T('حسابات تجريبية:','Demo accounts:')}</span>${['1001','1002','1003'].map(i=>`<button class="chip a-fill" data-i="${i}">${i} / 1234</button>`).join('')}</div>`;
+  }else if(scr==='choose'){
+    const cs=E.cands();
+    A6.innerHTML=`<h3>${T('اختار مرشحك','Choose your candidate')}</h3><p class="sub">${T('الناخب','Voter')} <code>${esc(voter)}</code>. ${T('اختار مرشح واحد وبعدين أكّد صوتك.','Pick one candidate, then confirm your vote.')}</p>
+    <div class="cands">${cs.map(c=>`<button class="cc${pick===c.id?' sel':''}" data-id="${c.id}" style="--k:${colOf(c.id)}"><span class="av">${esc(Array.from(dn(c.name))[0])}</span>${esc(dn(c.name))}</button>`).join('')}</div>
+    ${confirming?`<div class="card" style="background:var(--panel2)"><b>${T('تصوّت لـ','Vote for')} ${esc(dn(E.call('web_candidate_name',pick)))}${T('؟','?')}</b> <span style="color:var(--mute)">${T('مش هينفع تغيّر بعد كده.','This cannot be changed afterwards.')}</span><div class="row" style="margin-top:.5rem"><button class="btn sm" id="a-yes">${T('أيوه، صوّت','Yes, vote')}</button><button class="btn ghost sm" id="a-no">${T('رجوع','Back')}</button></div></div>`:`<div class="row"><button class="btn" id="a-conf">${T('تأكيد التصويت','Confirm vote')}</button><button class="btn ghost" id="a-cancel">${T('إلغاء','Cancel')}</button></div>`}${msgHTML()}`;
+  }else if(scr==='done'){
+    const seq=String(E.call('web_total_votes')).padStart(3,'0'),now=new Date().toLocaleTimeString(LANG==='ar'?'ar-EG':'en');
+    A6.innerHTML=`<div class="big">✓</div><h3 style="text-align:center">${T('تم تسجيل صوتك','Your vote was recorded')}</h3><p class="sub" style="text-align:center">${T('شكراً لمشاركتك.','Thank you for taking part.')}</p>
+    <div class="rcpt"><div><span>${T('الناخب','Voter')}</span><b class="mono">${esc(voter)}</b></div><div><span>${T('الوقت','Time')}</span><b>${now}</b></div><div><span>${T('رقم الإيصال','Receipt')}</span><b class="mono">SV-${esc(voter)}-${seq}</b></div><div><span>${T('اختيارك','Your choice')}</span><b>${T('غير معروض','Not shown')}</b></div></div>
+    <button class="btn" id="a-back">${T('الرجوع لتسجيل الدخول','Back to login')}</button>`;
+  }else if(scr==='admlogin'){
+    A6.innerHTML=`<h3>${T('دخول المشرف','Admin login')}</h3><p class="sub">${T('اكتب كلمة مرور المشرف.','Enter the admin password.')}</p><div><label for="a-ap">${T('كلمة المرور','Password')}</label><input class="in" id="a-ap" type="password" dir="ltr" autocomplete="off"></div><div class="row"><button class="btn" id="a-ago">${T('دخول','Enter')}</button><button class="btn ghost" id="a-back">${T('رجوع','Back')}</button></div>${msgHTML()}`;
+  }else if(scr==='admin'){
+    A6.innerHTML=`<div class="row" style="justify-content:space-between"><h3>${T('لوحة النتائج','Results dashboard')}</h3><button class="btn ghost sm" id="a-out">${T('تسجيل الخروج','Sign out')}</button></div><div id="adminRes"></div>
+    <div><label for="a-cn">${T('إضافة مرشح','Add candidate')}</label><div class="row"><input class="in" id="a-cn" dir="ltr" placeholder="Mona" style="flex:1" maxlength="14"><button class="btn sm" id="a-addc">${T('أضف','Add')}</button></div>
+    <label for="a-vi">${T('تسجيل ناخب','Register voter')}</label><div class="row"><input class="in" id="a-vi" dir="ltr" placeholder="1004" style="flex:1;min-width:5rem" maxlength="10"><input class="in" id="a-vp" dir="ltr" placeholder="${T('كلمة مرور','Password')}" style="flex:1;min-width:5rem" maxlength="10"><button class="btn sm" id="a-addv">${T('سجّل','Register')}</button></div></div>${msgHTML()}`;
+    drawAdminRes();
+  }
+}
+function drawAdminRes(){
+  const el=$('adminRes');if(!el||scr!=='admin')return;
+  const cs=E.cands(),total=E.call('web_total_votes'),voters=E.voters().length,turn=voters?Math.round(total/voters*100):0;
+  const wid=E.call('web_winner_id');let lead='';
+  if(wid){const mx=Math.max(...cs.map(c=>c.votes));const ws=cs.filter(c=>c.votes===mx);lead=ws.length>1?T('تعادل بين ','Tie between ')+ws.map(c=>dn(c.name)).join(T(' و',' and ')):T('الفائز: ','Winner: ')+dn(E.call('web_candidate_name',wid))}
+  el.innerHTML=`<div class="tiles"><div class="tile"><span>${T('إجمالي الأصوات','Total votes')}</span><b>${ar(total)}</b></div><div class="tile"><span>${T('الناخبون','Voters')}</span><b>${ar(voters)}</b></div><div class="tile"><span>${T('المشاركة','Turnout')}</span><b>${ar(turn)}${T('٪','%')}</b></div><div class="tile"><span>${T('المرشحون','Candidates')}</span><b>${ar(cs.length)}</b></div></div>
+  ${cs.map(c=>{const p=total?Math.round(c.votes/total*100):0;return `<div class="rb" style="--k:${colOf(c.id)}"><div class="h"><span>${esc(dn(c.name))}${wid===c.id&&c.votes>0?`<span class="lead-b">${T('متقدم','Leading')}</span>`:''}</span><span style="display:flex;gap:.8rem"><span>${ar(p)}${T('٪','%')}</span><span style="color:var(--mute)">${ar(c.votes)} ${T('صوت','votes')}</span></span></div><div class="tr"><div class="fl" style="width:${p}%"></div></div></div>`}).join('')}
+  <div class="win">${lead||T('لا توجد أصوات بعد.','No votes yet.')}</div>`;
+}
+E.subs.add(drawAdminRes);
+A6.onclick=e=>{
+  const t=e.target.closest('button');if(!t)return;const id=t.id;
+  if(t.classList.contains('a-fill')){$('a-id').value=t.dataset.i;$('a-pw').value='1234';return}
+  if(t.classList.contains('cc')){pick=+t.dataset.id;confirming=false;say('');drawApp();return}
+  if(id==='a-go'){
+    const i=$('a-id').value.trim(),p=$('a-pw').value;const r=E.call('web_login',i,p);
+    if(r===1)say(T('الرقم الجامعي أو كلمة المرور غلط.','Wrong ID or password.'),'bad');else if(r===2)say(T('انت صوّت قبل كده.','You have already voted.'),'bad');else{voter=i;pick=0;confirming=false;say('');scr='choose'}
+    drawApp()
+  }else if(id==='a-adm'){scr='admlogin';say('');drawApp()}
+  else if(id==='a-ago'){if(E.call('web_admin_login',$('a-ap').value)){scr='admin';say('')}else say(T('كلمة المرور غلط.','Wrong password.'),'bad');drawApp()}
+  else if(id==='a-conf'){if(!pick)say(T('اختار مرشح الأول.','Pick a candidate first.'),'bad');else{confirming=true;say('')}drawApp()}
+  else if(id==='a-cancel'||id==='a-no'){confirming=false;if(id==='a-cancel'){scr='login';voter=''}say('');drawApp()}
+  else if(id==='a-yes'){if(E.call('web_vote',voter,pick)){scr='done'}else{say(T('مقدرناش نسجّل صوتك.','Your vote could not be recorded.'),'bad');confirming=false}drawApp()}
+  else if(id==='a-back'||id==='a-out'){scr='login';voter='';say('');drawApp()}
+  else if(id==='a-addc'){const n=$('a-cn').value.trim();if(E.call('web_add_candidate',n)){say(T('تمت إضافة المرشح.','Candidate added.'),'ok');drawApp()}else{say(T('اكتب الاسم.','Type a name.'),'bad');drawApp()}}
+  else if(id==='a-addv'){const i=$('a-vi').value.trim(),p=$('a-vp').value.trim();if(!i||!p)say(T('اكتب الرقم وكلمة المرور.','Type an ID and a password.'),'bad');else if(E.call('web_add_voter',i,p))say(T('تم تسجيل الناخب.','Voter registered.'),'ok');else say(T('الرقم ده موجود بالفعل.','That ID already exists.'),'bad');drawApp()}
+};
+A6.addEventListener('keydown',e=>{if(e.key==='Enter'){const b=$('a-go')||$('a-ago');if(b&&e.target.tagName==='INPUT')b.click()}});
+$('reset6').onclick=()=>{E.call('web_init');E.clearLog();scr='login';voter='';pick=0;confirming=false;say('');drawApp()};
+const MEAN={web_login:{0:['ok','مسموح له يصوّت','Allowed to vote'],1:['bad','بيانات غلط','Wrong credentials'],2:['bad','صوّت قبل كده','Already voted']},web_vote:{1:['ok','اتسجّل','Recorded'],0:['bad','مرفوض','Rejected']},web_admin_login:{1:['ok','دخول','Signed in'],0:['bad','مرفوضة','Rejected']},web_add_candidate:{1:['ok','اتضاف','Added'],0:['bad','مرفوض','Rejected']},web_add_voter:{1:['ok','اتسجّل','Registered'],0:['bad','مرفوض','Rejected']}};
+const mean=(fn,r)=>{const m=(MEAN[fn]||{})[r];return m?[m[0],T(m[1],m[2])]:null};
+function drawCons(){
+  const c=E.calls;
+  $('cons').innerHTML=c.length?c.map(e=>{const m=mean(e.fn,e.r);return `<div class="e"><span class="fn">${e.fn}</span>(${e.a.map(x=>esc(JSON.stringify(x))).join(', ')})<span class="ret ${m?m[0]:'nu'}">→ ${e.r===undefined?'void':e.r}</span><span class="m">${m?m[1]:T('تهيئة','Reset')}</span></div>`}).join(''):`<div class="emp">${T('لسه مفيش نداءات. جرّب تسجّل دخول.','No calls yet. Try signing in.')}</div>`;
+}
+E.logSubs.add(drawCons);
+
+/* ============ slide 8: break scenarios ============ */
+const SCN=[
+ {n:['كلمة مرور غلط','Wrong password'],run:()=>[['web_login','1001','0000']],g:'if (v == nullptr || v->password != password) return 1;',w:['الدالة بترجّع 1 ومفيش دخول.','The function returns 1 and there is no sign-in.']},
+ {n:['رقم جامعي مش موجود','Unknown university ID'],run:()=>[['web_login','9999','1234']],g:'Voter* v = findVoter(id);  // nullptr',w:['نفس الكود 1 بالظبط، فمحدش يعرف إذا الرقم ولا كلمة المرور هي الغلط.','The same code 1, so nobody can tell whether the ID or the password was wrong.']},
+ {n:['التصويت مرتين','Voting twice'],run:()=>{const a=[];if(E.call('web_login','1002','1234')===0)a.push(['web_vote','1002',2]);a.push(['web_login','1002','1234'],['web_vote','1002',1]);return a},g:'if (... || v->voted) return 0;',w:['الصوت الأول اتسجّل لسارة لـ 1002. بعدها الدخول رجع 2 والتصويت رجع 0. (لو 1002 صوّت قبل كده، هتشوف الرفض مباشرة.)','The first vote was recorded for Sara from 1002. Then login returned 2 and voting returned 0. (If 1002 had already voted, you see the rejection right away.)']},
+ {n:['مرشح مش موجود','Unknown candidate'],run:()=>[['web_vote','1003',99]],g:'Candidate* c = findCandidate(candidateId);  // nullptr',w:['التصويت اترفض، والصوت ما اتصرفش، وتقدر تصوّت صح بعدها.','The vote was rejected and not spent, so the voter can still vote correctly afterwards.']},
+ {n:['اسم مرشح فاضي','Empty candidate name'],run:()=>[['web_add_candidate','']],g:'if (string(name).empty()) return 0;',w:['ما اتضافتش node جديدة.','No new node was added.']},
+ {n:['ناخب مكرر','Duplicate voter'],run:()=>[['web_add_voter','1001','x']],g:'if (findVoter(id) != nullptr) return false;',w:['الرقم موجود في القايمة، فمفيش node جديدة.','The ID is already in the list, so there is no new node.']},
+ {n:['كلمة مرور مشرف غلط','Wrong admin password'],run:()=>[['web_admin_login','123']],g:'return string(password) == "admin123" ? 1 : 0;',w:['المقارنة فشلت فرجّعت 0.','The comparison failed, so it returned 0.']}
+];
+let scnI=-1,scnRows=[];
+function drawSc(){$('sc').innerHTML=SCN.map((s,i)=>`<button data-i="${i}" class="${i===scnI?'on':''}">${P(s.n)}</button>`).join('')}
+function renderOut(){
+  if(scnI<0){$('out').innerHTML=`<div class="e"><p>${T('اختار سيناريو من فوق.','Pick a scenario above.')}</p></div>`;return}
+  const s=SCN[scnI];
+  $('out').innerHTML=scnRows.map(([fn,a,r])=>{const m=mean(fn,r);return `<div class="e"><div class="row"><code>${fn}(${a.map(x=>esc(JSON.stringify(x))).join(', ')})</code><span class="rt ${m?m[0]:''}">→ ${r}</span><span class="chip">${m?m[1]:''}</span></div></div>`}).join('')+`<div class="e"><p>${P(s.w)}</p><div class="gd">${esc(s.g)}</div></div>`;
+}
+$('sc').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;scnI=+b.dataset.i;
+  scnRows=SCN[scnI].run().map(([fn,...a])=>[fn,a,E.call(fn,...a)]);
+  drawSc();renderOut();
+};
+
+/* ============ slide 9: scale slider ============ */
+function drawScale(){
+  const n=Math.round(Math.pow(10,+$('nsl').value));
+  $('nval').textContent=ar(n);$('vl').textContent=ar(n);
+  const w=Math.max(2,Math.log10(n)/5*100);
+  $('bl').style.width=w+'%';$('bh').style.width='2%';
+  $('cmpTxt').textContent=n<=1000?T('عند الأرقام دي الفرق مش محسوس، فالبساطة أهم.','At these sizes the difference is not noticeable, so simplicity wins.'):T('هنا الفرق واضح. الـ hash table بتحل المشكلة بعدد مقارنات تقريباً ثابت.','Here the difference is clear. A hash table solves it with a nearly constant number of comparisons.');
+}
+$('nsl').oninput=drawScale;
+
+/* ============ team slide ============ */
+const TEAM=[["2501180","Mahmoud Mohamed Abdalnaby"],["2501192","Saffey Elrhman Dabash"],["2501190","Mohamed Mostafa"],["2501202","Esraa Hikal"],["2501212","Hana Nader"]];
+$('team').innerHTML=TEAM.map((m,i)=>`<div class="tr2" style="--k:${COL[i%COL.length]}"><span class="av2">${m[1][0]}</span><span class="nm">${m[1]}</span><span class="idn">${m[0]}</span><span class="chip">Group C2</span></div>`).join('');
+$('endTeam').innerHTML=TEAM.map(m=>`<span class="chip">${m[1]}</span>`).join('');
+
+/* ============ carousel + lightbox ============ */
+const car=$('car');
+function carGo(d){const items=[...car.children];const mid=car.scrollLeft+car.clientWidth/2;let ix=0,best=1e9;items.forEach((it,i)=>{const c=it.offsetLeft+it.offsetWidth/2;const dist=Math.abs(c-mid);if(dist<best){best=dist;ix=i}});const t=items[Math.max(0,Math.min(items.length-1,ix+d))];t.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'})}
+$('carPrev').onclick=()=>carGo(-1);$('carNext').onclick=()=>carGo(1);
+car.onclick=e=>{const im=e.target.closest('img');if(im){$('lb').querySelector('img').src=im.src;$('lb').hidden=false}};
+$('lb').onclick=()=>{$('lb').hidden=true};
+
+/* ============ deck navigation ============ */
+const slides=[...document.querySelectorAll('.slide')];
+const NOTES=[
+ ['ابدأ بالجملة دي: المشروع نظام تصويت لاتحاد طلاب، بس الهدف الحقيقي منه إننا نبني Linked List بإيدينا. القايمة اللي تحت بتتحرك دي هي القايمة الحقيقية اللي جوه النظام.','Start with this: the project is a student union voting system, but the real goal is to build a Linked List by hand. The list moving below is the real list inside the system.'],
+ ['عرّف بالفريق بسرعة: الأسماء والأرقام الجامعية. لو كل واحد عمل جزء معيّن، اذكره هنا.','Introduce the team quickly: names and university IDs. If each person did a specific part, mention it here.'],
+ ['اربط كل ميزة بحقل في الـ struct. صوت واحد لكل طالب هو voted. النتائج اللحظية هي votes. وبعد كده اذكر الأرقام الأربعة بسرعة.','Tie every feature to a struct field. One vote per student is voted. Live results is votes. Then mention the four numbers quickly.'],
+ ['اشرح إن الكود مكتوب مرة واحدة بلغة C++. الأداة emcc بتحوّله لـ WebAssembly، والواجهة بتناديه. دوس على كل مرحلة، وبعدها على دالتين أو تلاتة من الدوال المصدّرة.','Explain that the code is written once in C++. The emcc tool compiles it to WebAssembly and the UI calls it. Click each stage, then two or three of the exported functions.'],
+ ['هنا الجزء التفاعلي الأهم. أضف مرشح وخليهم يشوفوا المرور على القايمة. بعدها سجّل ناخب جديد وشوف إنه بيظهر في الأول. وأخيراً دوّر على رقم مش موجود.','This is the most important interactive part. Add a candidate and let them watch the walk over the list. Then register a new voter and show that it appears first. Finally, look up an ID that does not exist.'],
+ ['افتح الدوال واحدة واحدة. ركّز على web_vote لأنها قلب النظام، والشرط في سطر ٤ هو اللي بيمنع الغش.','Open the functions one by one. Focus on web_vote because it is the heart of the system, and the guard on line 4 is what stops cheating.'],
+ ['اعمل الدورة كاملة قدامهم: دخول بـ 1001، تصويت، رجوع، ودخول مشرف بـ admin123. اشرح إن العمود التاني جنب التطبيق هو الدوال اللي اتنادت فعلاً.','Run the full cycle in front of them: sign in with 1001, vote, go back, then sign in as admin with admin123. Explain that the column next to the app shows the functions that were actually called.'],
+ ['عرّفهم على الشاشات الأربع بالترتيب. اذكر إن اختيار الطالب مش بيظهر في الإيصال، وإن الجلسة بتنتهي لو الطالب سابها.','Introduce the four screens in order. Mention that the student\'s choice does not show on the receipt, and that the session ends if the student walks away.'],
+ ['دي سلايد جميلة للأسئلة. جرّب سيناريو التصويت مرتين، وخلّيهم يلاحظوا إن الرقم الغلط وكلمة المرور الغلط بيرجّعوا نفس الكود.','A great slide for questions. Try the voting twice scenario, and point out that a wrong ID and a wrong password return the same code.'],
+ ['قول الصراحة: القايمة بطيئة مع الأعداد الكبيرة. وبعدين وريهم إن ٣ ناخبين أو ٥٠٠ مفيش فرق محسوس، والحل موجود لو احتجنا.','Be honest: the list is slow with big numbers. Then show that for 3 voters or 500 there is no noticeable difference, and the fix exists if we need it.'],
+ ['الأحسن تذكر نقاط الضعف بنفسك قبل ما حد يسألك. كل نقطة ليها حل واضح، وده بيدّي انطباع إنك فاهم المشروع.','It is better to mention the weaknesses yourself before anyone asks. Each has a clear fix, and that shows you understand the project.'],
+ ['افتح الأسئلة اللي بتتوقعها قدام الدكتور. سؤال التعادل جميل لأنه بيورّي إنك قريت الكود لحد السطر الأخير.','Open the questions you expect from the committee. The tie question is a good one because it shows you read the code to the last line.'],
+ ['اشكر اللجنة والحاضرين، وبعدين افتح باب الأسئلة والاقتراحات. تقدر ترجع لأي سلايد من الأزرار اللي في الصفحة.','Thank the committee and the audience, then invite questions and suggestions. You can jump back to any slide with the buttons on the page.']
+];
+const stTitle=i=>LANG==='ar'?slides[i].dataset.title:(slides[i].dataset.titleEn||slides[i].dataset.title);
+let cur=-1;
+function show(i,noHash){
+  i=Math.max(0,Math.min(slides.length-1,i));if(i===cur)return;
+  slides.forEach((s,k)=>{s.classList.toggle('on',k===i);s.classList.toggle('past',k<i)});
+  cur=i;
+  refreshNav();
+  slides[i].scrollTop=0;
+  if(!noHash){try{location.hash='slide-'+(i+1)}catch(e){}}
+}
+function refreshNav(){
+  if(cur<0)return;
+  $('count').textContent=`${ar(cur+1)} / ${ar(slides.length)}`;
+  document.querySelectorAll('.dot').forEach((d,k)=>d.classList.toggle('on',k===cur));
+  $('prev').disabled=cur===0;$('next').disabled=cur===slides.length-1;
+  $('notesTxt').textContent=P(NOTES[cur])||'';
+  document.title=(cur?stTitle(cur)+' · ':'')+T('عرض نظام تصويت اتحاد الطلاب','Student Union Voting System presentation');
+}
+function buildNav(){
+  $('dots').innerHTML=slides.map((s,i)=>`<button class="dot${i===cur?' on':''}" aria-label="${stTitle(i)}" title="${stTitle(i)}" data-i="${i}"></button>`).join('');
+  $('ovGrid').innerHTML=slides.map((s,i)=>`<button class="ov-item${i===cur?' on':''}" data-i="${i}"><small>${ar(i+1)}</small><span>${stTitle(i)}</span></button>`).join('');
+}
+$('dots').onclick=e=>{const b=e.target.closest('.dot');if(b)show(+b.dataset.i)};
+$('ovGrid').onclick=e=>{const b=e.target.closest('.ov-item');if(b){show(+b.dataset.i);$('ov').hidden=true}};
+$('next').onclick=()=>show(cur+1);$('prev').onclick=()=>show(cur-1);
+$('btnOv').onclick=()=>{$('ov').hidden=!$('ov').hidden;[...$('ovGrid').children].forEach((x,k)=>x.classList.toggle('on',k===cur))};
+$('btnNotes').onclick=()=>{const h=!$('notes').hidden;$('notes').hidden=h;$('btnNotes').setAttribute('aria-pressed',String(!h))};
+$('btnLang').onclick=()=>applyLang(LANG==='ar'?'en':'ar');
+$('goStart').onclick=()=>show(0);
+$('goDemo').onclick=()=>show(slides.findIndex(s=>s.id==='s6'));
+$('goQa').onclick=()=>show(slides.findIndex(s=>s.id==='s11'));
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){$('lb').hidden=true;$('ov').hidden=true;return}
+  if(e.target.matches('input,textarea,select')||e.ctrlKey||e.metaKey||e.altKey||!$('lb').hidden)return;
+  const k=e.key,F=LANG==='ar'?'ArrowLeft':'ArrowRight',B=LANG==='ar'?'ArrowRight':'ArrowLeft';
+  if(k===F||k==='PageDown'||(k===' '&&!e.target.closest('button,summary'))){e.preventDefault();show(cur+1)}
+  else if(k===B||k==='PageUp'){e.preventDefault();show(cur-1)}
+  else if(k==='Home'){show(0)}else if(k==='End'){show(slides.length-1)}
+  else if(k==='n'||k==='N'||k==='ن'){$('btnNotes').click()}
+  else if(k==='o'||k==='O'||k==='ص'){$('btnOv').click()}
+  else if(k==='l'||k==='L'||k==='ل'){$('btnLang').click()}
+});
+let tx=0,ty=0;
+document.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+document.addEventListener('touchend',e=>{
+  if(e.target.closest('.car,.code,.chain,.tw,input,.cons,.ov'))return;
+  const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;
+  if(Math.abs(dx)>70&&Math.abs(dy)<45){const fwd=LANG==='ar'?dx>0:dx<0;show(cur+(fwd?1:-1))}
+},{passive:true});
+function fromHash(){const m=/^#slide-(\d+)$/.exec(location.hash);return m?+m[1]-1:0}
+addEventListener('hashchange',()=>show(fromHash(),true));
+
+/* ============ apply language to the whole page ============ */
+const PH={c4name:['اسم مرشح جديد، مثلاً Mona','New candidate name, e.g. Mona'],v4id:['رقم جامعي، مثلاً 1004','University ID, e.g. 1004'],v4pw:['كلمة مرور','Password'],v4find:['دوّر على رقم','Look up an ID']};
+const ALTS=[['شاشة دخول الطالب','Student login screen'],['شاشة اختيار المرشح','Candidate selection screen'],['شاشة إيصال التصويت','Vote receipt screen'],['لوحة النتائج','Results dashboard']];
+function applyLang(l){
+  LANG=l;try{localStorage.setItem('sv_pres_lang',l)}catch(e){}
+  const d=document.documentElement;d.lang=l;d.dir=l==='ar'?'rtl':'ltr';
+  document.querySelectorAll('[data-en]').forEach(el=>{if(el.dataset.ar===undefined)el.dataset.ar=el.innerHTML;el.innerHTML=l==='en'?el.dataset.en:el.dataset.ar});
+  Object.keys(PH).forEach(id=>{$(id).placeholder=P(PH[id])});
+  document.querySelectorAll('#car img').forEach((im,i)=>{im.alt=P(ALTS[i])});
+  $('carPrev').textContent=T('→','←');$('carNext').textContent=T('←','→');
+  $('carPrev').setAttribute('aria-label',T('الصورة السابقة','Previous image'));$('carNext').setAttribute('aria-label',T('الصورة التالية','Next image'));
+  $('btnOv').title=T('كل السلايدات (O)','All slides (O)');$('btnNotes').title=T('ملاحظات المقدّم (N)','Presenter notes (N)');
+  $('btnLang').textContent=T('EN','عربي');$('btnLang').title=T('English (L)','العربية (L)');
+  say('');
+  drawPipe();drawExp();drawCode();drawApp();drawCons();drawSc();renderOut();drawScale();renderLists();
+  buildNav();refreshNav();
+}
+applyLang(LANG);
+show(fromHash(),true);
+</script>
+</body>
+</html>
